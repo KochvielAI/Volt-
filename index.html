@@ -95,9 +95,11 @@ function openIDB(){return new Promise(res=>{try{const q=indexedDB.open('volt',1)
 function idbOp(store,mode,fn){return new Promise(res=>{try{if(!idb)return res(undefined);const tx=idb.transaction(store,mode),r=fn(tx.objectStore(store));tx.oncomplete=()=>res(r&&r.result);tx.onerror=tx.onabort=()=>res(undefined)}catch(e){res(undefined)}})}
 const rec=new Map();
 const get=k=>{const r=rec.get(k);return r&&!r.d?r.v:undefined};
-function put(k,v,del){const r={u:Date.now(),d:!!del,v:del?null:clone(v)};rec.set(k,r);
+/* u: fecha del cambio (siempre mayor que la anterior); p: 0 cuando ya está en la nube */
+function put(k,v,del){const r={u:Math.max(Date.now(),(rec.get(k)?.u||0)+1),d:!!del,v:del?null:clone(v),p:1};rec.set(k,r);
  idbOp('kv','readwrite',s=>s.put(r,k));
- if(k==='act'){try{localStorage.setItem('volt_act',JSON.stringify(r))}catch(e){}}}
+ if(k==='act'){try{localStorage.setItem('volt_act',JSON.stringify(r))}catch(e){}}
+ schedSync(k==='act'?4000:1200)}
 const del=k=>put(k,null,true);
 const list=p=>[...rec].filter(([k,r])=>k.startsWith(p)&&!r.d).map(([,r])=>r.v);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();wake();clearNotif();swReg?.update().catch(()=>{})}});
@@ -130,7 +132,7 @@ function search(q,group,eq){const t=norm(q).split(/\s+/).filter(Boolean);
   .sort((a,b)=>a.rank-b.rank||(a.cat!=='strength')-(b.cat!=='strength')||a.name.localeCompare(b.name))}
 
 /* ---------- ajustes, notas, rutinas ---------- */
-const settings=()=>({comp:120,iso:90,sound:true,gk:2350,gp:160,gf:70,gc:270,tr:'18:00',wt:'07:30',...get('set')});
+const settings=()=>({comp:120,iso:90,sound:true,gk:0,gp:0,gf:0,gc:0,tr:'18:00',wt:'07:30',...get('set')});
 const notes=()=>get('notes')||{};
 const restFor=x=>notes()[x]?.rest||(EX.get(x)?.mech==='compound'?settings().comp:settings().iso);
 function setNote(x,patch){const n=clone(notes());n[x]={...n[x],...patch};put('notes',n)}
@@ -249,10 +251,8 @@ const TABS={
   if(seg==='his'){const ss=sessions();h+=ss.length?ss.map(s=>`<button class="item" data-a="hist" data-id="${esc(s.id)}"><div class="g"><b>${esc(s.name)}</b><div class="mut">${fdate(s.start)} · ${mmss(s.dur)} · ${setCount(s)} series · ${fmt(volume(s))} kg</div></div></button>`).join(''):'<p class="mut">Todavía no hay sesiones guardadas.</p>'}
   if(seg==='ex')h+=finder();
   return h},
- food:()=>`<h1>Comida</h1><div class="card"><p>El registro de calorías todavía no está: llega en una próxima fase.</p><p class="mut">Tus metas: 2.350 kcal · 160 g proteína · 70 g grasa · 270 g carbos.</p></div>`,
- prog:()=>`<h1>Progreso</h1><div class="card"><p>Peso corporal y resúmenes llegan en una próxima fase.</p><p class="mut">El progreso de cada ejercicio ya está en su ficha (Entrenar → Ejercicios).</p></div>`,
- cfg(){const s=settings();return `<h1>Ajustes</h1><div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
-  ${goalsCard(s)}${remCard(s)}<div class="card"><h3>Respaldo</h3><p class="mut">${idb?'Guardado en este teléfono':'Este navegador no deja guardar datos: exporta un respaldo antes de cerrar'}</p><button class="pri full" data-a="export">Exportar respaldo</button><label class="mut" style="display:block;margin-top:10px">Importar respaldo<input type="file" accept=".json,application/json" data-ch="import"></label></div>
+ cfg(){const s=settings();return `<h1>Ajustes</h1>${acctCard()}<div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
+  ${goalsCard(s)}${remCard(s)}<div class="card"><h3>Respaldo</h3><p class="mut">${idb?'Guardado en este teléfono'+(signed()?' y en tu cuenta':''):'Este navegador no deja guardar datos: exporta un respaldo antes de cerrar'}</p><button class="pri full" data-a="export">Exportar respaldo</button><label class="mut" style="display:block;margin-top:10px">Importar respaldo<input type="file" accept=".json,application/json" data-ch="import"></label></div>
   <div class="card"><h3>Imágenes sin internet</h3><p class="mut">Descarga las fotos de todos los ejercicios a este teléfono (unos 13 MB).</p><button class="full" data-a="dl">Descargar imágenes</button><p class="mut" id="dlp"></p></div>
   <p class="mut">Ejercicios: free-exercise-db (dominio público).</p>`}};
 
@@ -425,7 +425,7 @@ const ZX='https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.mi
 let zr=null,scStream=null,scTimer=null,scTok=0,scBusy=false,scResume=false;
 const setScMsg=t=>{const e=$('#scmsg');if(e)e.textContent=t};
 const show=(s,on)=>{const e=$(s);if(e)e.style.display=on?'':'none'};
-function loadScript(src,sri){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.integrity=sri;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.appendChild(s);setTimeout(()=>rej(new Error('timeout')),15000)})}
+function loadScript(src,sri){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(sri){s.crossOrigin='anonymous';s.integrity=sri}s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.appendChild(s);setTimeout(()=>rej(new Error('timeout')),15000)})}
 async function zx(){if(!window.ZXingBrowser)await loadScript(ZX,ZX_SRI);
  if(!zr){const F=ZXingBrowser.BarcodeFormat;zr=new ZXingBrowser.BrowserMultiFormatOneDReader(new Map([[2/* POSSIBLE_FORMATS */,[F.EAN_13,F.EAN_8,F.UPC_A]]]))}return zr}
 /* UPC-E (8 dígitos) → UPC-A, que es como lo guarda Open Food Facts */
@@ -518,16 +518,16 @@ function fqPreview(){const t=top_();if(t?.v!=='fq')return;const x=fqVals(t),s=(i
 const entryOf=(f,g)=>({i:uid(),id:f.id,n:f.name+(f.brand?' · '+f.brand:''),g,k:f.k,p:f.p,f:f.f,c:f.c,s:f.src,por:f.por||[]});
 function pushRecent(f){const l=recents().filter(x=>x.id!==f.id);l.unshift(lightFood(f));put('recent',l.slice(0,30))}
 
-TABS.food=function(){const r=dayRec(fday),t=tot(r),g=goals(),over=t.k>g.k,R=56,C=2*Math.PI*R,pc=Math.min(1,t.k/g.k);
- const bar=(n,v,goal,noerr)=>`<div style="margin-top:12px"><div class="row"><b class="g">${n}</b><span class="mut">${f0(v)} / ${f0(goal)} g</span></div><div class="mbar ${v>goal*1.05&&!noerr?'over':''}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div></div>`;
+TABS.food=function(){const r=dayRec(fday),t=tot(r),g=goals(),over=g.k>0&&t.k>g.k,R=56,C=2*Math.PI*R,pc=g.k?Math.min(1,t.k/g.k):0;
+ const bar=(n,v,goal,noerr)=>`<div style="margin-top:12px"><div class="row"><b class="g">${n}</b><span class="mut">${f0(v)}${goal?' / '+f0(goal):''} g</span></div>${goal?`<div class="mbar ${v>goal*1.05&&!noerr?'over':''}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`:''}</div>`;
  return `<h1>Comida</h1>
  <div class="row" style="margin-bottom:10px"><button data-a="fday" data-n="-1" aria-label="Día anterior">‹</button><label class="g" style="position:relative;text-align:center;font-weight:700;padding:12px 0">${dayLabel(fday)}<input type="date" data-ch="fdate" value="${fday}" aria-label="Elegir fecha" style="position:absolute;inset:0;opacity:0;min-height:0"></label><button data-a="fday" data-n="1" aria-label="Día siguiente">›</button></div>
- <button class="full" data-a="recipes" style="margin-bottom:10px">📖 Recetas altas en proteína (${RECS.length})</button><div class="card"><svg class="ring" viewBox="0 0 150 150" width="190" height="190" role="img" aria-label="Calorías consumidas"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#1E2228" stroke-width="12"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${over?'#FF5A5F':'#39FF88'}" stroke-opacity="${pc>0?1:0}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 75 75)" style="filter:drop-shadow(0 0 5px ${over?'rgba(255,90,95,.5)':'rgba(57,255,136,.5)'})"/><text x="75" y="72" text-anchor="middle" fill="#E8EAED" font-size="28" font-weight="700">${f0(t.k)}</text><text x="75" y="92" text-anchor="middle" fill="#8A929C" font-size="12">de ${f0(g.k)} kcal</text></svg>
- <p style="text-align:center;margin:4px 0 0;color:${over?'var(--err)':'var(--a)'}">${over?'Te pasaste por '+f0(t.k-g.k):'Te quedan '+f0(g.k-t.k)} kcal</p>
+ <button class="full" data-a="recipes" style="margin-bottom:10px">📖 Recetas altas en proteína (${RECS.length})</button><div class="card"><svg class="ring" viewBox="0 0 150 150" width="190" height="190" role="img" aria-label="Calorías consumidas"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#1E2228" stroke-width="12"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${over?'#FF5A5F':'#39FF88'}" stroke-opacity="${pc>0?1:0}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 75 75)" style="filter:drop-shadow(0 0 5px ${over?'rgba(255,90,95,.5)':'rgba(57,255,136,.5)'})"/><text x="75" y="72" text-anchor="middle" fill="#E8EAED" font-size="28" font-weight="700">${f0(t.k)}</text><text x="75" y="92" text-anchor="middle" fill="#8A929C" font-size="12">${g.k?`de ${f0(g.k)} kcal`:'kcal'}</text></svg>
+ ${g.k?`<p style="text-align:center;margin:4px 0 0;color:${over?'var(--err)':'var(--a)'}">${over?'Te pasaste por '+f0(t.k-g.k):'Te quedan '+f0(g.k-t.k)} kcal</p>`:'<button class="full" data-a="tab" data-k="cfg" style="margin-top:10px">Definir mis metas diarias</button>'}
  ${bar('Proteína',t.p,g.p,true)}${bar('Grasa',t.f,g.f)}${bar('Carbohidratos',t.c,g.c)}</div>`
  +MEALS.map(([m,n,ic])=>{const l=mealOf(r,m),mt=mtot(l);return `<div class="card"><div class="row"><h3 class="g">${ic} ${n}</h3><span class="mut">${f0(mt.k)} kcal</span><button data-a="fmenu" data-m="${m}" aria-label="Opciones de ${n}">⋯</button></div>${l.map((e,i)=>`<button class="mrow" data-a="fedit" data-m="${m}" data-i="${i}"><div class="g"><b>${esc(e.n)}</b><div class="mut">${f1(e.g)} g · P ${f0(e.g*e.p/100)} · G ${f0(e.g*e.f/100)} · C ${f0(e.g*e.c/100)}</div></div><b>${f0(e.g*e.k/100)}</b></button>`).join('')}<button class="full ${l.length?'ghost':'pri'}" data-a="fadd" data-m="${m}" style="margin-top:8px">+ Agregar alimento</button></div>`}).join('')
  +`<p class="mut">Valores aproximados. Las metas se cambian en Ajustes.</p>`};
-const goalsCard=s=>`<div class="card"><h3>Metas diarias</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${[['gk','Calorías (kcal)'],['gp','Proteína (g)'],['gf','Grasa (g)'],['gc','Carbos (g)']].map(([k,n])=>`<label class="mut">${n}<input inputmode="numeric" data-ch="${k}" value="${esc(s[k])}"></label>`).join('')}</div></div>`;
+const goalsCard=s=>`<div class="card"><h3>Metas diarias</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${[['gk','Calorías (kcal)'],['gp','Proteína (g)'],['gf','Grasa (g)'],['gc','Carbos (g)']].map(([k,n])=>`<label class="mut">${n}<input inputmode="numeric" data-ch="${k}" value="${esc(s[k]||'')}" placeholder="Sin meta"></label>`).join('')}</div></div>`;
 
 Object.assign(VIEWS,{
  fadd(v){return `<div class="top">${back()}<div class="g"><b>Agregar a ${mealName(v.meal)}</b><div class="mut">${dayLabel(fday)}</div></div><button class="pri" data-a="back">Listo</button></div><div class="wrap"><div class="row"><input type="search" data-in="fq" placeholder="Buscar: palta, marraqueta, yogur…" value="${esc(fs.q)}"><button data-a="scan" aria-label="Escanear código de barras" style="flex:none;width:56px">📷</button></div>
@@ -605,7 +605,7 @@ function foodInput(el,k,v){
  if(k==='scode'){fs.code=v;return true}
  return false}
 function foodChange(el,k,v){
- if(k==='gk'||k==='gp'||k==='gf'||k==='gc'){const n=Math.round(num(v));if(n>0)put('set',{...settings(),[k]:n});else{toast('Pon un número mayor a 0');el.value=settings()[k]}return true}
+ if(k==='gk'||k==='gp'||k==='gf'||k==='gc'){const n=Math.round(num(v));if(n>0||!v.trim())put('set',{...settings(),[k]:n});else{toast('Pon un número mayor a 0, o déjalo vacío');el.value=settings()[k]||''}return true}
  if(k==='fdate'){if(v){fday=v;render()}return true}
  if(k==='fcdate'){if(v){top_().date=v;render()}return true}
  if(k==='funit'){const t=top_();t.ui=+v;t.unit=t.ui?t.food.por[t.ui-1][1]:1;fqPreview();return true}
@@ -626,8 +626,9 @@ const shortDate=d=>fromYmd(d).toLocaleDateString('es-CL',{day:'numeric',month:'s
 function suggest(){const wk=monday(ymd(Date.now())),adj=get('adj')||{};
  if(adj.w===wk)return {done:adj.r==='a'?'Aceptaste el ajuste de esta semana.':'Rechazaste el ajuste de esta semana.'};
  const g=i=>wkAvg(addDays(wk,-7*i),2),A1=g(1),A2=g(2),A3=g(3),lc=adj.chg||'',s=settings();
+ if(!s.gk)return {info:'Define tu meta de calorías en Ajustes para recibir la revisión semanal.'};
  if(!A1||!A2)return {info:'Para la revisión semanal necesito al menos 2 pesajes en cada una de las 2 últimas semanas.'};
- const mk=(type,msg,dk)=>({type,msg,wk,k0:s.gk,k1:s.gk+dk,c0:s.gc,c1:s.gc+Math.sign(dk)*38});
+ const mk=(type,msg,dk)=>({type,msg,wk,k0:s.gk,k1:s.gk+dk,c0:s.gc,c1:s.gc?Math.max(0,s.gc+Math.sign(dk)*38):0});
  if(addDays(wk,-14)>lc&&A2.avg-A1.avg>0.5)return mk('up',`Bajaste ${f1(A2.avg-A1.avg)} kg en una semana (de ${f1(A2.avg)} a ${f1(A1.avg)} kg), más de 0,5 kg. Sugerencia: subir 150 kcal, desde carbos.`,150);
  if(A3&&addDays(wk,-21)>lc&&A2.avg-A1.avg<0.1&&A3.avg-A2.avg<0.1)return mk('down',`Llevas 2 semanas sin bajar (${f1(A3.avg)} → ${f1(A2.avg)} → ${f1(A1.avg)} kg). Sugerencia: bajar 150 kcal, desde carbos.`,-150);
  return {info:`Sin ajustes esta semana: la semana pasada ${sgn(A1.avg-A2.avg)} kg frente a la anterior.`}}
@@ -648,14 +649,14 @@ function lineChart(series,{h=190}={}){const W=330,H=h,all=series.flatMap(s=>s.pt
  +series[0].pts.map(p=>`<rect x="${X(p[0])-7}" y="0" width="14" height="${H}" fill="transparent" data-a="point" data-t="${esc(p[2])}"/>`).join('')+'</svg>'}
 
 function sgCard(sg){if(!sg)return '';
- if(sg.type)return `<div class="card" style="border-color:var(--a2);box-shadow:0 0 18px rgba(57,255,136,.15)"><h3>⚖️ Revisión semanal</h3><p>${esc(sg.msg)}</p><p class="mut">Calorías ${f0(sg.k0)} → <b class="neon">${f0(sg.k1)}</b> kcal · carbos ${f0(sg.c0)} → <b class="neon">${f0(sg.c1)}</b> g (proteína y grasa igual). No se aplica nada hasta que aceptes.</p><div class="row"><button class="pri g" data-a="sgacc">Aceptar</button><button class="g" data-a="sgrej">Rechazar</button></div></div>`;
+ if(sg.type)return `<div class="card" style="border-color:var(--a2);box-shadow:0 0 18px rgba(57,255,136,.15)"><h3>⚖️ Revisión semanal</h3><p>${esc(sg.msg)}</p><p class="mut">Calorías ${f0(sg.k0)} → <b class="neon">${f0(sg.k1)}</b> kcal${sg.c0?` · carbos ${f0(sg.c0)} → <b class="neon">${f0(sg.c1)}</b> g`:''} (proteína y grasa igual). No se aplica nada hasta que aceptes.</p><div class="row"><button class="pri g" data-a="sgacc">Aceptar</button><button class="g" data-a="sgrej">Rechazar</button></div></div>`;
  return `<p class="mut">${esc(sg.info||sg.done)}</p>`}
 
 function weightCard(){const today=ymd(Date.now()),ws=wList(),cut=ps.range?addDays(today,-ps.range):'',vis=ws.filter(x=>x.d>=cut),wk=monday(today),cur=wkAvg(wk),prev=wkAvg(addDays(wk,-7)),last=ws[ws.length-1];
  const ma=vis.map(x=>({t:x.d,v:mean(ws.filter(y=>y.d<=x.d&&y.d>=addDays(x.d,-6)).map(y=>y.kg))}));
  const ch=cur&&prev?cur.avg-prev.avg:null;
  return `<div class="card"><h3>Peso</h3>
- <div class="row" style="margin-top:8px"><label class="g mut">Kg<input inputmode="decimal" data-in="wkg" placeholder="${last?f1(last.kg):'79,0'}" value="${esc(ps.kg)}"></label><label class="g mut">Fecha<input type="date" data-ch="wdate" value="${ps.d}"></label></div>
+ <div class="row" style="margin-top:8px"><label class="g mut">Kg<input inputmode="decimal" data-in="wkg" placeholder="${last?f1(last.kg):'0,0'}" value="${esc(ps.kg)}"></label><label class="g mut">Fecha<input type="date" data-ch="wdate" value="${ps.d}"></label></div>
  <button class="pri full" data-a="wsave" style="margin-top:8px">Registrar peso</button>
  <div class="row" style="margin:14px 0 4px"><div class="stat"><b>${cur?f1(cur.avg):'—'}</b>prom. semana${cur?` (${cur.n})`:''}</div><div class="stat"><b>${prev?f1(prev.avg):'—'}</b>semana anterior</div><div class="stat"><b style="color:${ch==null?'var(--t2)':ch<=0?'var(--a)':'var(--t)'}">${ch==null?'—':sgn(ch)}</b>cambio kg</div></div>
  <div class="chips" style="margin-top:10px">${[[30,'30 días'],[90,'90 días'],[0,'Todo']].map(([n,l])=>`<button class="${ps.range===n?'on':''}" data-a="wrange" data-n="${n}">${l}</button>`).join('')}</div>
@@ -674,7 +675,7 @@ function weekCard(){const today=ymd(Date.now()),st=addDays(monday(today),-7*ps.w
  <p class="mut" style="margin:0">Volumen semana anterior: ${f0(pv)} kg${pv&&vol?` (${vol>=pv?'+':'−'}${f0(Math.abs(vol-pv)/pv*100)} %)`:''}</p>
  <h3 style="margin-top:14px">Series por grupo muscular</h3><p class="mut" style="margin:2px 0 0">Series efectivas (sin calentamiento) según músculo principal. Las marcas indican el rango 10–20 por semana.</p>${MG.map(bar).join('')}
  <h3 style="margin-top:16px">Volumen semanal (8 semanas)</h3><svg viewBox="0 0 330 110" width="100%" role="img" aria-label="Volumen por semana">${vs.map((x,i)=>{const h=x.v/mx*76;return `<rect x="${i*41+6}" y="${86-h}" width="30" height="${Math.max(h,1)}" rx="4" fill="${x.s===st?'#39FF88':'#1F8F52'}" data-a="point" data-t="${esc('Semana del '+shortDate(x.s)+': '+f0(x.v)+' kg')}"/><text x="${i*41+21}" y="104" text-anchor="middle" fill="#8A929C" font-size="9">${shortDate(x.s).replace(' ','')}</text>`}).join('')}</svg>
- <h3 style="margin-top:12px">Nutrición</h3>${nutr?`<div class="row" style="margin-top:6px"><div class="stat"><b>${f0(nutr.k)}</b>kcal prom. / ${f0(g.k)}</div><div class="stat"><b>${f0(nutr.p)}</b>prot. g prom. / ${f0(g.p)}</div><div class="stat"><b>${nutr.n}</b>días con registro</div></div>`:'<p class="mut">Sin comidas registradas esa semana.</p>'}</div>`}
+ <h3 style="margin-top:12px">Nutrición</h3>${nutr?`<div class="row" style="margin-top:6px"><div class="stat"><b>${f0(nutr.k)}</b>kcal prom.${g.k?' / '+f0(g.k):''}</div><div class="stat"><b>${f0(nutr.p)}</b>prot. g prom.${g.p?' / '+f0(g.p):''}</div><div class="stat"><b>${nutr.n}</b>días con registro</div></div>`:'<p class="mut">Sin comidas registradas esa semana.</p>'}</div>`}
 
 function prCard(){const out=[];for(const s of sessions().slice(0,20)){const prs=prMap(s);for(const e of s.exs)for(const x of e.sets)if(prs.has(x))out.push({d:s.start,n:exName(e.x,e.name),k:x.k,r:x.r,t:prs.get(x)})}
  return `<h2>Récords recientes</h2><div class="card">${out.length?out.slice(0,8).map(p=>`<div class="mrow" style="border-top:0"><div class="g"><b>🏆 ${esc(p.n)}</b><div class="mut">${esc(p.k||0)} kg × ${esc(p.r)} · ${esc(p.t.join(', '))}</div></div><span class="mut">${shortDate(ymd(p.d))}</span></div>`).join(''):'<p class="mut" style="margin:0">Todavía no hay récords: se cuentan desde la segunda vez que haces un ejercicio.</p>'}</div>`}
@@ -694,7 +695,7 @@ TABS.prog=function(){const today=ymd(Date.now());if(!ps.dt)ps.d=today;if(!ps.bdt
 /* inicio (Entrenar) */
 function homeCards(){const g=goals(),t=tot(dayRec(ymd(Date.now()))),lw=wList().slice(-1)[0],sg=suggest();
  return (sg.type?`<button class="item" data-a="tab" data-k="prog" style="border-color:var(--a2)"><div class="g"><b>⚖️ Tienes un ajuste de calorías pendiente</b><div class="mut">Míralo en Progreso y acéptalo o recházalo.</div></div></button>`:'')
- +`<div class="row" style="margin-bottom:12px"><button class="g card" data-a="tab" data-k="food" style="text-align:left;margin:0;font-weight:400"><span class="mut">Calorías hoy</span><div><b class="neon" style="font-size:24px">${f0(t.k)}</b> <span class="mut">/ ${f0(g.k)} kcal</span></div><span class="mut">Proteína ${f0(t.p)} / ${f0(g.p)} g</span></button><button class="g card" data-a="tab" data-k="prog" style="text-align:left;margin:0;font-weight:400"><span class="mut">Último peso</span><div><b class="neon" style="font-size:24px">${lw?f1(lw.kg):'—'}</b> <span class="mut">${lw?'kg':''}</span></div><span class="mut">${lw?dayLabel(lw.d):'Registra el primero'}</span></button></div>`}
+ +`<div class="row" style="margin-bottom:12px"><button class="g card" data-a="tab" data-k="food" style="text-align:left;margin:0;font-weight:400"><span class="mut">Calorías hoy</span><div><b class="neon" style="font-size:24px">${f0(t.k)}</b> <span class="mut">${g.k?'/ '+f0(g.k)+' ':''}kcal</span></div><span class="mut">Proteína ${f0(t.p)}${g.p?' / '+f0(g.p):''} g</span></button><button class="g card" data-a="tab" data-k="prog" style="text-align:left;margin:0;font-weight:400"><span class="mut">Último peso</span><div><b class="neon" style="font-size:24px">${lw?f1(lw.kg):'—'}</b> <span class="mut">${lw?'kg':''}</span></div><span class="mut">${lw?dayLabel(lw.d):'Registra el primero'}</span></button></div>`}
 
 /* recordatorios (.ics) */
 function remCard(s){return `<div class="card"><h3>Recordatorios</h3><p class="mut">Una app web cerrada no puede avisarte a una hora fija, por eso generamos eventos repetidos para el Calendario del iPhone, con alarma.</p><div class="row"><label class="g mut">Entrenar (lun–vie)<input type="time" data-ch="rtr" value="${esc(s.tr)}"></label><label class="g mut">Pesarme (lun, mié, vie)<input type="time" data-ch="rwt" value="${esc(s.wt)}"></label></div><button class="full" data-a="ics" style="margin-top:8px">Descargar recordatorios (.ics)</button></div>`}
@@ -768,10 +769,11 @@ Object.assign(A,{
  ropen(d){const r=RECS.find(x=>x.id===d.id);if(r)open({v:'rview',id:r.id,m:1,n:String(r.serv),e:'1',meal:RMEAL[r.cat],note:''})},
  rreset(){const v=top_();v.m=1;v.note='';render()},
  radj(){const v=top_(),r=RECS.find(x=>x.id===v.id),g=goals(),day=dayRec(fday),d=tot(day),remK=g.k-d.k,remP=g.p-d.p;
+  if(!g.k)return toast('Define tu meta de calorías en Ajustes');
   if(remK<100)return toast('Ya llegaste a tu meta de calorías de ese día');
   const pend=MEALS.filter(([m])=>!mealOf(day,m).length).length+(mealOf(day,v.meal).length?1:0)||1,base=recCalc(r,1).k;
   v.m=Math.min(2.5,Math.max(0.5,Math.round(remK/pend/base/0.05)*0.05));const c=recCalc(r,v.m);
-  v.note=`Te quedan ${f0(remK)} kcal y ${f0(Math.max(0,remP))} g de proteína ${dayLabel(fday).toLowerCase()}, repartidos en ${pend} comida${pend>1?'s':''} sin registrar. Esta porción queda en ${f0(c.k)} kcal y ${f0(c.p)} g de proteína (tamaño ×${f1(v.m)}, entre ×0,5 y ×2,5).`;render()},
+  v.note=`Te quedan ${f0(remK)} kcal${g.p?` y ${f0(Math.max(0,remP))} g de proteína`:''} ${dayLabel(fday).toLowerCase()}, repartidos en ${pend} comida${pend>1?'s':''} sin registrar. Esta porción queda en ${f0(c.k)} kcal y ${f0(c.p)} g de proteína (tamaño ×${f1(v.m)}, entre ×0,5 y ×2,5).`;render()},
  radd(){const v=top_(),r=RECS.find(x=>x.id===v.id),e=num(v.e);if(e<=0)return toast('Pon cuántas porciones comiste');const c=recCalc(r,v.m);
   editDay(fday,day=>{(day.m[v.meal]=day.m[v.meal]||[]).push({i:uid(),id:'r_'+r.id,n:'Receta: '+r.name,g:r1(c.g*e),k:c.k/c.g*100,p:c.p/c.g*100,f:c.f/c.g*100,c:c.c/c.g*100,s:'rec',por:[['1 porción',c.g]]})});
   stack.pop();render();toast('✓ Agregada a '+mealName(v.meal)+': '+f0(c.k*e)+' kcal')}});
@@ -813,13 +815,6 @@ const spCfg=()=>({mgkg:3,fasted:false,sweat:false,...get('sp_cfg')});
 const spLog=d=>get('sp_l_'+d)||{d,t:{},x:{}};
 function spSetLog(d,fn){const r=clone(spLog(d));r.t=r.t||{};r.x=r.x||{};fn(r);put('sp_l_'+d,r)}
 const spDue=(it,d)=>it.days.includes(wdOf(d))&&(!it.created||d>=ymd(it.created));
-function spSeed(){if(get('sp_cfg')?.seeded)return;const t=Date.now(),all=[0,1,2,3,4,5,6];
- const mk=(id,name,brand,dose,unit,sched,gid,note)=>{if(!rec.has('sp_i_'+id))put('sp_i_'+id,{id,name,brand,dose,unit,sched,days:all,note,gid,created:t,stock:null,su:'',use:0,fon:false})};
- mk('omega3','Omega-3','Dr. Simi',1,'cápsulas','m','omega3','Revisa en la etiqueta cuántos mg de EPA+DHA trae cada cápsula.');
- mk('creatina','Creatina','',5,'g','m','creatina','');
- mk('zinc','Zinc picolinato','',20,'mg','m','zinc','');
- mk('magnesio','Magnesio triple','',400,'mg','n','magnesio','Revisa en la etiqueta si los 400 mg son de magnesio elemental o del compuesto.');
- put('sp_cfg',{...spCfg(),seeded:true})}
 const spUse=(dose,unit,su)=>unit===su?dose:(su==='g'&&unit==='mg')?dose/1000:(su==='mg'&&unit==='g')?dose*1000:1;
 function spConv(v,from,to){if(from===to)return v;const m={mg:1,g:1000,'µg':.001};if(m[from]&&m[to])return v*m[from]/m[to];if(to==='UI'&&from==='µg')return v*40;if(to==='µg'&&from==='UI')return v/40;return null}
 function spUL(it){const u=SPUL[it.gid];if(!u)return null;let tot=0;
@@ -887,13 +882,13 @@ function spRev(){const its=spItems(),inStack=new Set(its.map(x=>x.gid).filter(Bo
   return {it,gd,k:'l',t:(gd.ev==='C'?'Evidencia limitada o mixta. ':'Evidencia insuficiente o sin efecto. ')+gd.rc}});
  const grp=(k,title,hint)=>{const l=rows.filter(r=>r.k===k);return l.length?`<div class="card"><h3>${title}</h3><p class="mut" style="margin:4px 0 0">${hint}</p>${l.map(r=>`<div style="padding:8px 0;border-top:1px solid var(--b);margin-top:8px"><div class="row"><b class="g">${esc(r.it.name)} · ${spDoseTxt(r.it)}</b>${r.gd?evB(r.gd.ev):''}</div><div class="mut" style="margin-top:4px">${esc(r.t)}</div>${r.gd?`<button class="ghost full" data-a="spfi" data-id="${esc(r.gd.id)}" style="margin-top:6px;min-height:40px">Ver ficha</button>`:''}</div>`).join('')}</div>`:''};
  const days=[];for(let i=0;i<7;i++){const d=addDays(ymd(Date.now()),-i),r=dayRec(d),t=tot(r);if(t.k>0)days.push(t.p)}
- const avg=days.length?days.reduce((a,b)=>a+b,0)/days.length:0,enough=days.length>=3&&avg>=g.p*.95,few=days.length<3;
+ const avg=days.length?days.reduce((a,b)=>a+b,0)/days.length:0,enough=g.p>0&&days.length>=3&&avg>=g.p*.95,few=days.length<3;
  const sug=GUIDE.filter(x=>x.cb>=2&&!inStack.has(x.id)).sort((a,b)=>b.cb-a.cb||a.ev.localeCompare(b.ev));
- const sugTxt=x=>{if(x.id==='whey'||x.id==='caseina')return enough?`Con comida ya llegas a tu proteína (promedio ${f0(avg)} g de ${f0(g.p)} g): no lo necesitas ahora.`:few?'Registra al menos 3 días de comida y te digo si lo necesitas. '+x.rc:`Tu promedio de proteína es ${f0(avg)} g de ${f0(g.p)} g: te faltan ≈${f0(g.p-avg)} g al día, y esto es una forma práctica de cubrirlos.`;return x.rc};
- return `<div class="card"><p style="margin:0">Compara lo que tomas con la guía. <b>Solo sugiere: no cambia nada y tú decides.</b> Objetivo: recomposición (definirte manteniendo o ganando músculo).</p></div>`
+ const sugTxt=x=>{if(x.id==='whey'||x.id==='caseina')return !g.p?'Define tu meta de proteína en Ajustes y te digo si lo necesitas. '+x.rc:enough?`Con comida ya llegas a tu proteína (promedio ${f0(avg)} g de ${f0(g.p)} g): no lo necesitas ahora.`:few?'Registra al menos 3 días de comida y te digo si lo necesitas. '+x.rc:`Tu promedio de proteína es ${f0(avg)} g de ${f0(g.p)} g: te faltan ≈${f0(g.p-avg)} g al día, y esto es una forma práctica de cubrirlos.`;return x.rc};
+ return `<div class="card"><p style="margin:0">Compara lo que tomas con la guía. <b>Solo sugiere: no cambia nada y tú decides.</b></p></div>`
   +(its.length?'':'<div class="card"><p class="mut">Agrega tus suplementos para revisarlos.</p></div>')
   +grp('g','✅ Con buena evidencia','Evidencia A o B y dosis dentro del rango.')+grp('w','⚠ Dosis fuera de rango','Revisa estos antes de seguir con la misma dosis.')+grp('l','⚪ Aportan poco','Evidencia limitada o sin efecto para tu objetivo; no urgen, pero tampoco son dañinos por sí solos.')+grp('x','❔ Sin evaluar','')
-  +`<div class="card"><h3>➕ Qué podrías sumar</h3><p class="mut" style="margin:4px 0 0">Ordenado por evidencia y costo-beneficio para recomposición.</p>${sug.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--b);margin-top:8px"><div class="row"><b class="g">${esc(x.n)}</b>${evB(x.ev)}${SPCOST[x.id]?`<span class="tag">costo ${SPCOST[x.id]}</span>`:''}</div><div class="mut" style="margin-top:4px">${esc(sugTxt(x))}</div><button class="ghost full" data-a="spfi" data-id="${x.id}" style="margin-top:6px;min-height:40px">Ver ficha</button></div>`).join('')||'<p class="mut">Ya cubres lo que la guía considera de mejor costo-beneficio.</p>'}</div>`}
+  +`<div class="card"><h3>➕ Qué podrías sumar</h3><p class="mut" style="margin:4px 0 0">Ordenado por evidencia y costo-beneficio.</p>${sug.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--b);margin-top:8px"><div class="row"><b class="g">${esc(x.n)}</b>${evB(x.ev)}${SPCOST[x.id]?`<span class="tag">costo ${SPCOST[x.id]}</span>`:''}</div><div class="mut" style="margin-top:4px">${esc(sugTxt(x))}</div><button class="ghost full" data-a="spfi" data-id="${x.id}" style="margin-top:6px;min-height:40px">Ver ficha</button></div>`).join('')||'<p class="mut">Ya cubres lo que la guía considera de mejor costo-beneficio.</p>'}</div>`}
 function spBody(){return sps.seg==='hoy'?spHoy():sps.seg==='mis'?spMis():sps.seg==='guia'?spGuia():spRev()}
 const newDraft=g=>({id:uid(),name:g?g.n.replace(/ \(.*$/,'').replace(/\s*\/.*$/,''):'',brand:'',dose:g?.df?String(g.df.d):'',unit:g?.df?.u||'mg',sched:g?.df?.s||'m',days:[0,1,2,3,4,5,6],note:'',gid:g?.id||'',stock:'',su:'cápsulas',use:'',fon:false,fk:'',fp:'',ff:'',fc:'',fg:'',created:Date.now(),isNew:true});
 const toDraft=it=>({...it,dose:String(it.dose),days:[...it.days],stock:it.stock==null?'':String(it.stock),su:it.su||'cápsulas',use:it.use?String(it.use):'',fk:it.fk==null?'':String(it.fk),fp:it.fp==null?'':String(it.fp),ff:it.ff==null?'':String(it.ff),fc:it.fc==null?'':String(it.fc),fg:it.fg==null?'':String(it.fg),isNew:false});
@@ -923,7 +918,7 @@ Object.assign(VIEWS,{
   <button class="pri full" data-a="spadd" data-id="${esc(g.id)}">Agregar a mis suplementos</button>${spDisc()}</div>`}});
 
 /* panel pre / intra / post dentro de la sesión */
-function spCalc(a){const lw=wList().slice(-1)[0],kg=lw?lw.kg:79,s=sessions().filter(x=>x.dur>0).slice(0,5),avg=s.length?s.reduce((t,x)=>t+x.dur,0)/s.length/60:60,el=Math.max(0,(Date.now()-a.start)/60000),est=Math.max(30,Math.round(Math.max(avg,el)/5)*5),h=est/60,cfg=spCfg(),r5=x=>Math.round(x/5)*5,r50=x=>Math.round(x/50)*50;
+function spCalc(a){const lw=wList().slice(-1)[0],kg=lw?lw.kg:0,s=sessions().filter(x=>x.dur>0).slice(0,5),avg=s.length?s.reduce((t,x)=>t+x.dur,0)/s.length/60:60,el=Math.max(0,(Date.now()-a.start)/60000),est=Math.max(30,Math.round(Math.max(avg,el)/5)*5),h=est/60,cfg=spCfg(),r5=x=>Math.round(x/5)*5,r50=x=>Math.round(x/50)*50;
  return {kg,hasW:!!lw,est,el:Math.round(el),mgkg:cfg.mgkg,caf:r5(cfg.mgkg*kg),cafLo:r5(3*kg),cafHi:r5(6*kg),wLo:r50(400*h),wHi:r50(800*h),naLo:Math.round(200*h/10)*10,naHi:Math.round(560*h/10)*10,carbNeed:cfg.fasted||est>75,cLo:Math.round(30*h/5)*5,cHi:Math.round(60*h/5)*5,prot:Math.max(30,Math.min(40,Math.round(.4*kg))),cfg}}
 function spPanel(a){const c=spCalc(a),d=ymd(Date.now()),L=spLog(d),g=goals(),rem=Math.max(0,g.p-tot(dayRec(d)).p),late=new Date().getHours()>=15,x=L.x||{};
  const chk=(k,txt)=>`<button class="${x[k]?'pri':''}" data-a="spx" data-k="${k}" aria-label="Marcar ${esc(XL[k])}" style="min-width:52px;font-size:20px">${x[k]?'✓':''}</button>`;
@@ -932,8 +927,8 @@ function spPanel(a){const c=spCalc(a),d=ymd(Date.now()),L=spLog(d),g=goals(),rem
  const hd=t=>`<h3 style="margin:14px 0 4px">${t}</h3>`;
  const open=`<button class="full ghost" data-a="sppanel" style="min-height:44px;margin-bottom:12px">💊 Suplementos del entreno ${spOpen?'▴':'▾'}</button>`;
  if(!spOpen)return open;
- return open+`<div class="card"><p class="mut" style="margin:0">Peso: <b>${f1(c.kg)} kg</b> ${c.hasW?'(tu último pesaje)':'(aún sin pesajes: uso 79 kg; registra tu peso en Progreso)'} · Duración: <b>≈${c.est} min</b> ${c.el?`(llevas ${c.el})`:'(promedio de tus últimas sesiones; 60 si no hay)'}</p>
- ${hd('⚡ Pre-entreno')}<div class="row"><div class="g"><b>Cafeína: ${c.caf} mg</b> <span class="mut">${c.mgkg} mg/kg</span><div class="mut">30–60 min antes. Rango 3–6 mg/kg = ${c.cafLo}–${c.cafHi} mg.</div></div>${chk('pre_caf')}</div>
+ return open+`<div class="card"><p class="mut" style="margin:0">${c.hasW?`Peso: <b>${f1(c.kg)} kg</b> (tu último pesaje)`:'<b>Registra tu peso en Progreso</b> para calcular tus dosis por kilo'} · Duración: <b>≈${c.est} min</b> ${c.el?`(llevas ${c.el})`:'(promedio de tus últimas sesiones; 60 si no hay)'}</p>
+ ${hd('⚡ Pre-entreno')}<div class="row"><div class="g"><b>Cafeína: ${c.hasW?c.caf+' mg':'falta tu peso'}</b> <span class="mut">${c.mgkg} mg/kg</span><div class="mut">30–60 min antes. Rango 3–6 mg/kg${c.hasW?` = ${c.cafLo}–${c.cafHi} mg`:''}.</div></div>${c.hasW||x.pre_caf?chk('pre_caf'):''}</div>
  <label class="mut" style="display:block;margin-top:6px">Dosis por kg<select data-ch="spmgkg">${[3,4,5,6].map(n=>`<option value="${n}" ${c.mgkg===n?'selected':''}>${n} mg/kg${n===3?' (por defecto)':''}</option>`).join('')}</select></label>
  ${late?`<p class="mut" style="color:#F5C451;margin:6px 0 0">Ya pasan las 15:00: la cafeína puede afectar tu sueño (conviene tomarla al menos 6 h antes de dormir).</p>`:''}${c.caf>400?`<p class="mut" style="color:#F5C451;margin:6px 0 0">Ojo: pasa de 400 mg; el total del día de todas las fuentes no debería superarlos.</p>`:''}
  ${src('A','Guest NS et al., 2021, J Int Soc Sports Nutr (ISSN). Sueño: Drake C et al., 2013, J Clin Sleep Med.')}${mine('pre')}
@@ -942,7 +937,7 @@ function spPanel(a){const c=spCalc(a),d=ymd(Date.now()),L=spLog(d),g=goals(),rem
  <div class="chips" style="margin-top:8px"><button class="${c.cfg.sweat?'on':''}" data-a="spcfg" data-k="sweat">Sudo mucho</button><button class="${c.cfg.fasted?'on':''}" data-a="spcfg" data-k="fasted">Entreno en ayunas</button></div>
  ${c.carbNeed?`<div class="row"><div class="g"><b>Carbohidratos: ${c.cLo}–${c.cHi} g</b><div class="mut">30–60 g por hora (${c.cfg.fasted?'entrenas en ayunas':'sesión de más de 75 min'}).</div></div>${chk('intra_carb')}</div>${src('C','Thomas DT et al., 2016, J Acad Nutr Diet (AND/DC/ACSM). Respaldo sobre todo en esfuerzos largos; en pesas, limitado.')}`:`<p class="mut" style="margin:6px 0 0">Carbohidratos intra: no hacen falta, solo si entrenas en ayunas o pasas de 75 min.</p>${src('C','Thomas DT et al., 2016, J Acad Nutr Diet')}`}
  <p style="margin:10px 0 0"><b>BCAA / EAA:</b> no aportan si cumples tu proteína diaria.</p>${src('B','Jäger R et al., 2017, J Int Soc Sports Nutr; Wolfe RR, 2017, J Int Soc Sports Nutr')}${mine('intra')}
- ${hd('💪 Post-entreno')}<div class="row"><div class="g"><b>Proteína: ${c.prot} g</b><div class="mut">Dentro de las 2 h siguientes (≈0,4 g/kg). Cuenta para tu meta: hoy te quedan ${f0(rem)} g.</div></div>${chk('post_prot')}</div>
+ ${hd('💪 Post-entreno')}<div class="row"><div class="g"><b>Proteína: ${c.hasW?c.prot+' g':'falta tu peso'}</b><div class="mut">Dentro de las 2 h siguientes (≈0,4 g/kg).${g.p?` Cuenta para tu meta: hoy te quedan ${f0(rem)} g.`:''}</div></div>${c.hasW||x.post_prot?chk('post_prot'):''}</div>
  <p class="mut" style="margin:4px 0 0">Al marcar, se suma a tu registro como whey. Si tu proteína en polvo ya está en «Mis suplementos» con registro de comida, márcala ahí.</p>
  ${src('B','Schoenfeld BJ y Aragon AA, 2018, J Int Soc Sports Nutr (dosis por toma). La ventana de tiempo tiene evidencia C: Schoenfeld BJ et al., 2013, J Int Soc Sports Nutr; lo que más pesa es el total diario (Jäger R et al., 2017).')}${mine('post')}
  ${spDisc()}</div>`}
@@ -983,8 +978,116 @@ function spChange(el,k,v){
  if(k==='spmgkg'){put('sp_cfg',{...spCfg(),mgkg:+v});render();return true}
  return false}
 
+/* ---------- cuenta y sincronización (Supabase) ----------
+   IndexedDB manda; cada registro lleva p:0 cuando ya está en la nube. Por clave gana el u más reciente.
+   volt_sync = {uid, email, seq}: a quién pertenecen los datos de este teléfono y hasta dónde se bajó. */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let sb=null,user=null,own=LS.get('volt_sync'),syncSt='',syncT=null,syncing=false,recovering=false;
+const signed=()=>!!user&&own?.uid===user.id;
+const pending=()=>[...rec].filter(([,r])=>r.p!==0);
+const dlgOpen=()=>$('#dlg').style.display==='flex';
+const saveRec=(k,r)=>idbOp('kv','readwrite',s=>s.put(r,k));
+const syncText=()=>!user?'Tu sesión se cerró. Vuelve a entrar para sincronizar; tus datos siguen en este teléfono.':!signed()?'Falta elegir qué hacer con los datos de este teléfono.':{run:'Sincronizando…',ok:'Sincronizado',off:'Sin conexión: se subirá cuando vuelva',err:'No se pudo sincronizar: se reintentará'}[syncSt]||'';
+function setSync(s){syncSt=s;const e=$('#layer #sync')||$('#sync');if(e)e.textContent=syncText()}
+function schedSync(ms){if(!signed())return;clearTimeout(syncT);syncT=setTimeout(sync,ms)}
+async function cloudCfg(){if(navigator.onLine===false)return null;try{const j=await (await fetch('api/config')).json();if(j.url&&j.key){LS.set('volt_cfg',j);return j}}catch(e){}return null}
+async function initCloud(){let c=LS.get('volt_cfg');if(c)cloudCfg();else c=await cloudCfg();if(!c)return;
+ try{if(!window.supabase)await loadScript('vendor/supabase.js')}catch(e){return}
+ if(/error_code=/.test(location.hash)){toast('El enlace venció o ya se usó. Pide uno nuevo.');history.replaceState(null,'',location.pathname)}
+ recovering=/type=recovery/.test(location.hash);
+ sb=supabase.createClient(c.url,c.key,{auth:{storageKey:'volt_auth',flowType:'implicit',detectSessionInUrl:true}});
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onAuth(ev,s),0)})}
+function onAuth(ev,s){const prev=user?.id;user=s?.user||null;
+ if(ev==='PASSWORD_RECOVERY'){recovering=true;stack=[{v:'acct',draft:{mode:'pass',email:user?.email||'',pass:'',code:'',msg:''}}];return render()}
+ if(user&&!recovering){if(own?.uid===user.id)sync();else if(prev!==user.id)claim()}
+ if(ev!=='TOKEN_REFRESHED'&&(tab==='cfg'&&!top_()||top_()?.v==='acct'&&!recovering))render()}
+/* primera vez que esta cuenta usa este teléfono */
+function claim(){if(!user||own?.uid===user.id)return;
+ const wipeAndUse=async()=>{await wipe();adopt()};
+ if(own){const n=pending().length;return n?menu(`Este teléfono tiene ${n} cambio${n>1?'s':''} sin subir de otra cuenta${own.email?' ('+own.email+')':''}`,[['Borrarlos y usar esta cuenta',wipeAndUse,'dang']]):wipeAndUse()}
+ if(![...rec].some(([,r])=>!r.d))return wipeAndUse();
+ menu('Este teléfono tiene datos que no están en ninguna cuenta',[['Subirlos a mi cuenta',adopt,'pri'],['Borrarlos y usar solo los de mi cuenta',()=>confirmBox('¿Borrar los datos de este teléfono? No se puede deshacer.','Sí, borrar',wipeAndUse),'dang']])}
+function adopt(){if(!user)return;own={uid:user.id,email:user.email||'',seq:0};LS.set('volt_sync',own);stack=stack.filter(v=>v.v!=='acct');render();sync()}
+async function wipe(){own=null;LS.set('volt_sync',null);LS.set('volt_act',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
+
+async function sync(){clearTimeout(syncT);if(!sb||!signed()||syncing)return;
+ if(navigator.onLine===false)return setSync('off');
+ if(dlgOpen())return schedSync(3000);
+ syncing=true;setSync('run');const o=own;let ch=false,again=0;
+ try{
+  for(;;){/* bajar lo nuevo */
+   const {data,error}=await sb.from('kv').select('key,value,updated_at,seq').gt('seq',o.seq).order('seq').limit(500);
+   if(error)throw error;if(own!==o)return;if(dlgOpen()){again=3000;break}
+   for(const x of data){const u=Date.parse(x.updated_at),l=rec.get(x.key);
+    if(!l||u>l.u){const r={u,d:x.value===null,v:x.value,p:0};rec.set(x.key,r);saveRec(x.key,r);ch=true}
+    else if(u===l.u&&l.p!==0){l.p=0;saveRec(x.key,l)}}
+   if(data.length){o.seq=data[data.length-1].seq;LS.set('volt_sync',o)}
+   if(data.length<500)break}
+  const P=again?[]:pending();
+  for(let i=0;i<P.length;i+=100){const part=P.slice(i,i+100),sent=part.map(([,r])=>r.u);/* subir lo pendiente */
+   const {data,error}=await sb.from('kv').upsert(part.map(([k,r])=>({user_id:o.uid,key:k,value:r.d?null:r.v,updated_at:new Date(r.u).toISOString()})),{onConflict:'user_id,key'}).select('key,updated_at');
+   if(error)throw error;if(own!==o)return;
+   const done=new Map(data.map(x=>[x.key,Date.parse(x.updated_at)]));
+   part.forEach(([k,r],j)=>{if(rec.get(k)!==r||r.u!==sent[j])return;/* cambió mientras subía: va en la próxima */
+    r.p=0;if(done.has(k))r.u=done.get(k);else{r.u=0;again=again||500}/* la nube tenía algo más nuevo: se baja en la próxima */
+    saveRec(k,r)})}
+  setSync('ok')}
+ catch(e){setSync(navigator.onLine===false?'off':'err');again=30000}
+ finally{syncing=false}
+ if(ch){if(!act())stack=stack.filter(v=>v.v!=='session');
+  if(!dlgOpen()&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&!(top_()?.draft||top_()?.v==='scan'))render()}
+ if(again||pending().length)schedSync(again||1200)}
+addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>sync());
+setInterval(()=>{if(!document.hidden)sync()},120000);
+
+const AERR={invalid_credentials:'Correo o contraseña incorrectos.',email_not_confirmed:'Falta confirmar tu correo: escribe el código que te mandamos.',user_already_exists:'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.',email_exists:'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.',weak_password:'La contraseña es muy débil: usa al menos 8 caracteres, con letras y números.',reauthentication_needed:'Por seguridad, cierra sesión y usa «Olvidé mi contraseña».',same_password:'Esa ya es tu contraseña actual. Elige otra.',otp_expired:'El código no es correcto o ya venció. Pide uno nuevo.',over_email_send_rate_limit:'Se enviaron demasiados correos. Espera unos minutos.',over_request_rate_limit:'Demasiados intentos. Espera unos minutos.',email_address_invalid:'Ese correo no parece válido.',validation_failed:'Revisa el correo.',signup_disabled:'El registro está cerrado por ahora.',email_address_not_authorized:'Todavía no podemos enviar correos a esa dirección.'};
+const aerr=e=>AERR[e?.code]||(navigator.onLine===false||/fetch|network/i.test(e?.message||'')?'No hay conexión. Inténtalo de nuevo.':'No se pudo completar ('+(e?.code||e?.status||'error')+').');
+const acctCard=()=>!sb?'':`<div class="card"><h3>Cuenta</h3><p class="mut">${user||own?`${esc(user?.email||own.email)}${user||own?`<br><span id="sync">${syncText()}</span>`:''}`:'Crea una cuenta para guardar tus datos en la nube y usarlos en otro teléfono. Sin cuenta, VOLT funciona igual.'}</p><button class="${user?'':'pri '}full" data-a="acct">${user?'Administrar cuenta':'Entrar o crear cuenta'}</button></div>`;
+VIEWS.acct=v=>{const d=v.draft,T={in:'Entrar',up:'Crear cuenta',link:'Entrar sin contraseña',rec:'Recuperar contraseña',code:'Escribe el código',pass:'Nueva contraseña'};
+ const inp=(k,n,at)=>`<label class="mut" style="display:block;margin-bottom:8px">${n}<input data-in="ac" data-k="${k}" value="${esc(d[k])}" ${at}></label>`,
+  mail=inp('email','Correo','type="email" autocomplete="email" autocapitalize="off" spellcheck="false"'),
+  btn=t=>`<button class="pri full" data-a="acgo" ${d.busy?'disabled':''}>${d.busy?'Un momento…':t}</button>`,
+  alt=(m,t)=>`<button class="full ghost" data-a="acmode" data-m="${m}" style="margin-top:8px">${t}</button>`,
+  msg=d.msg?`<p class="mut" role="status" style="color:var(--t)">${esc(d.msg)}</p>`:'';
+ const head=t=>`<div class="top">${back()}<div class="g"><b>${t}</b></div></div><div class="wrap">`;
+ if(user&&d.mode!=='pass')return head('Mi cuenta')+`<div class="card"><b>${esc(user.email)}</b><p class="mut" id="sync">${syncText()}</p>${signed()?'<button class="full" data-a="acsync">Sincronizar ahora</button>':'<button class="pri full" data-a="acclaim">Elegir qué hacer</button>'}</div>
+  <button class="full" data-a="acmode" data-m="pass">Cambiar contraseña</button><button class="full" data-a="acout" style="margin-top:8px">Cerrar sesión</button>
+  <button class="full ghost dang" data-a="acdel" style="margin-top:24px">Borrar mi cuenta y todos mis datos</button></div>`;
+ return head(T[d.mode])+`<div class="card">${msg}${{
+  in:()=>mail+inp('pass','Contraseña','type="password" autocomplete="current-password"')+btn('Entrar')+alt('link','Entrar sin contraseña')+alt('rec','Olvidé mi contraseña')+alt('up','Crear una cuenta'),
+  up:()=>mail+inp('pass','Contraseña (mínimo 8 caracteres)','type="password" autocomplete="new-password"')+btn('Crear cuenta')+alt('in','Ya tengo cuenta'),
+  link:()=>'<p class="mut">Te mandamos un correo con un código. Si no tienes cuenta, se crea.</p>'+mail+btn('Enviarme el código')+alt('in','Usar contraseña'),
+  rec:()=>'<p class="mut">Te mandamos un código para poner una contraseña nueva.</p>'+mail+btn('Enviarme el código')+alt('in','Volver'),
+  code:()=>`<p class="mut">Lo mandamos a ${esc(d.email)}. Si no llega, revisa spam. Escribe aquí el código: el enlace del correo se abre en Safari, no en esta app.</p>`+inp('code','Código','inputmode="numeric" autocomplete="one-time-code"')+btn('Confirmar')+alt(d.from,'Pedir otro código'),
+  pass:()=>inp('pass','Contraseña nueva (mínimo 8 caracteres)','type="password" autocomplete="new-password"')+btn('Guardar contraseña')}[d.mode]()}</div></div>`};
+/* llamadas a Supabase por pantalla; devuelven la pantalla siguiente o nada si onAuth() se encarga */
+const ACGO={
+ async in(d){const {error}=await sb.auth.signInWithPassword({email:d.email,password:d.pass});if(error?.code==='email_not_confirmed'){await sb.auth.resend({type:'signup',email:d.email});d.from='in';d.kind='email';d.msg=AERR.email_not_confirmed;return 'code'}if(error)throw error},
+ async up(d){const {data,error}=await sb.auth.signUp({email:d.email,password:d.pass,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session)return;if(data.user?.identities?.length===0)throw {code:'user_already_exists'};d.from='up';d.kind='email';return 'code'},
+ async link(d){const {error}=await sb.auth.signInWithOtp({email:d.email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;d.from='link';d.kind='email';return 'code'},
+ async rec(d){const {error}=await sb.auth.resetPasswordForEmail(d.email,{redirectTo:location.origin+location.pathname});if(error)throw error;d.from='rec';d.kind='recovery';return 'code'},
+ async code(d){recovering=d.kind==='recovery';const {error}=await sb.auth.verifyOtp({email:d.email,token:d.code.replace(/\s/g,''),type:d.kind});if(error){recovering=false;throw error}},
+ async pass(d){const {error}=await sb.auth.updateUser({password:d.pass});if(error)throw error;recovering=false;stack=stack.filter(v=>v.v!=='acct');render();toast('Contraseña guardada');if(signed())sync();else claim()}};
+Object.assign(A,{
+ acct(){open({v:'acct',draft:{mode:'in',email:own?.email||'',pass:'',code:'',msg:''}})},
+ acmode(d){const x=top_().draft;x.mode=d.m;x.msg='';x.code='';x.pass='';render()},
+ async acgo(){const v=top_(),d=v.draft;if(d.busy)return;d.email=d.email.trim().toLowerCase();
+  const bad=d.mode!=='pass'&&!/^\S+@\S+\.\S+$/.test(d.email)?'Escribe tu correo.':(d.mode==='up'||d.mode==='pass')&&d.pass.length<8?'La contraseña necesita al menos 8 caracteres.':d.mode==='in'&&!d.pass?'Escribe tu contraseña.':d.mode==='code'&&!/^\d{6,10}$/.test(d.code.replace(/\s/g,''))?'Escribe el código completo del correo.':'';
+  d.msg=bad;if(bad)return render();
+  d.busy=true;render();try{const m=await ACGO[d.mode](d);if(m)d.mode=m;d.pass=''}catch(e){d.msg=aerr(e)}d.busy=false;if(top_()===v)render()},
+ acsync(){sync()},acclaim(){claim()},
+ async acout(){if(signed()){for(let i=0;i<20&&syncing;i++)await new Promise(r=>setTimeout(r,250));await sync();
+   const n=pending().length;if(n)return confirmBox(`Hay ${n} cambio${n>1?'s':''} sin subir. Si cierras sesión ahora, se perderán.`,'Cerrar sesión igual',leave)}
+  leave()},
+ acdel(){confirmBox('¿Borrar tu cuenta y todos tus datos de la nube y de este teléfono? Si quieres conservarlos, exporta antes un respaldo en Ajustes.','Continuar',()=>confirmBox('Última confirmación: no se puede deshacer.','Sí, borrar todo',async()=>{
+  let error;try{({error}=await sb.rpc('delete_my_account'))}catch(e){error=e}if(error)return toast('No se pudo borrar la cuenta. '+aerr(error));leave('Tu cuenta y tus datos se borraron')}))}});
+/* cierra la sesión de este teléfono y borra su copia local (la nube la conserva, salvo al borrar la cuenta) */
+async function leave(msg){if(signed())await wipe();try{await sb.auth.signOut({scope:'local'})}catch(e){}LS.set('volt_auth',null);LS.set('volt_msg',msg||'Sesión cerrada');location.reload()}
+function acInput(el,k,v){if(k==='ac'){top_().draft[el.dataset.k]=v;return true}return false}
+
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el)A[el.dataset.a]?.(el.dataset);else if(ev.target.id==='dlg')closeDlg()});
-document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.value;if(!k)return;if(foodInput(el,k,v)||progInput(el,k,v)||recInput(el,k,v)||spInput(el,k,v))return;
+document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.value;if(!k)return;if(foodInput(el,k,v)||progInput(el,k,v)||recInput(el,k,v)||spInput(el,k,v)||acInput(el,k,v))return;
  if(k==='q'){filt.q=v;return drawList()}
  if(k==='note')return setNote(el.dataset.x,{n:v});
  if(k==='k'||k==='r'){cur().exs[+el.dataset.i].sets[+el.dataset.j][k]=v.replace(',','.');return dirty()}
@@ -1016,9 +1119,9 @@ async function init(){
  catch(e){toast('No se pudo cargar la base de alimentos. Revisa tu internet y vuelve a abrir.')}
  try{loadGuide(JSON.parse(await (await getBlob('sup.json')).text()))}
  catch(e){toast('No se pudo cargar la base de alimentos. Revisa tu internet y vuelve a abrir.')}
- try{spSeed()}catch(e){}
  if(act()){stack=[{v:'session'}];wake()}
- render()}
+ const m=LS.get('volt_msg');if(m){LS.set('volt_msg',null);toast(m)}
+ render();initCloud()}
 
 /* ---------- PWA: service worker y aviso de versión nueva ---------- */
 let swReg=null,updating=false;

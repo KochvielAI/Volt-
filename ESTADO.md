@@ -2,7 +2,7 @@
 
 ## Parte 1: PWA propia (2026-12-31)
 - Sitio estático sin build. Local: `npx serve`. Hosting previsto: Vercel.
-- **Datos:** IndexedDB `volt`, almacén `kv`, registros `{u, d, v}`; `act` también en `localStorage.volt_act`. Sin nube: el único traspaso entre dispositivos es Exportar/Importar.
+- **Datos:** IndexedDB `volt`, almacén `kv`, registros `{u, d, v}`; `act` también en `localStorage.volt_act`. La nube es opcional (Parte 4).
 - **Publicar una versión:** subir `VERSION` en `sw.js` (`volt-v1` → `volt-v2`). Sin eso, los teléfonos siguen con la versión anterior y no aparece el aviso.
 - **Imágenes:** caché aparte (`volt-img-v1`), se llena al usarlas o con «Descargar imágenes». Subir `IMAGES` solo si cambian `img/` o `th/`.
 - Los JSON e imágenes ya no se guardan en IndexedDB (no vencían y tapaban versiones nuevas); los guarda `sw.js`.
@@ -22,6 +22,17 @@
 - **Wake Lock:** `wake()` lo pide y `render()` lo suelta cuando no hay `act` (terminar, descartar o importar).
 - **Notificación de descanso:** local, sin push, con `ntf` dentro de `set`; apagada por defecto y solo con la app oculta. En iPhone bloqueado el JS se congela y puede no salir.
 - **Test:** `npm i --no-save --no-package-lock playwright-core && node tests/sesion.test.js` (usa Chrome).
+
+## Parte 4: cuentas y sincronización (2026-12-31)
+- **Servidor:** `supabase/schema.sql` (se puede correr más de una vez). `kv` y `profiles` con RLS. Un trigger ignora cambios con `updated_at` más antiguo, limita relojes adelantados y numera cada cambio (`seq`) para bajar solo lo nuevo. `value` nulo = borrado.
+- **Borrar cuenta:** función SQL `delete_my_account()`, que solo borra a quien la llama. No hay llave de servidor en ningún lado.
+- **Configuración:** `SUPABASE_URL` y `SUPABASE_ANON_KEY` en Vercel; `api/config.js` las entrega y rechaza llaves de servidor. Sin ellas, la app funciona en modo local y no muestra «Cuenta».
+- **Cliente:** `vendor/supabase.js` es supabase-js 2.121.0 (UMD). Los registros locales suman `p` (0 = ya está en la nube). `localStorage.volt_sync` = `{uid, email, seq}` dice de quién son los datos del teléfono.
+- **Cerrar sesión** sube lo pendiente y borra la copia local. Si la sesión vence, los datos se quedan.
+- **Correos:** en iPhone el enlace abre Safari y no la app instalada; por eso se entra con código (`{{ .Token }}` en las plantillas).
+- **Sin valores personales:** metas en 0 = sin meta; sin peso no hay dosis por kilo; no hay stack precargado. Las 5 rutinas base (`DEF`) se mantienen para todos.
+- `sup.json` se editó a mano para quitar «recomposición»; `sup_src.py` todavía la tiene y la repondría si se regenera.
+- **Test:** `npm i --no-save --no-package-lock playwright-core @electric-sql/pglite && node tests/cuenta.test.js`. Auth y REST son imitaciones; falta probar con Supabase real.
 
 ## Pendiente o conocido
 - El respaldo no incluye borrados: una rutina base (`d1`–`d5`) borrada en la versión vieja reaparece al importar.
