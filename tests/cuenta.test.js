@@ -10,7 +10,9 @@ async function as(uid,sql,args=[]){return db.transaction(async t=>{await t.query
 const pubUser=u=>({id:u.id,aud:'authenticated',role:'authenticated',email:u.email,identities:[{}],app_metadata:{},user_metadata:{},created_at:new Date().toISOString()});
 function session(u){const rt=randomUUID(),exp=Math.floor(Date.now()/1000)+3600;REF.set(rt,u.email);return {access_token:[b64({alg:'HS256',typ:'JWT'}),b64({sub:u.id,exp,role:'authenticated',aud:'authenticated'}),'x'].join('.'),token_type:'bearer',expires_in:3600,expires_at:exp,refresh_token:rt,user:pubUser(u)}}
 const who=q=>{try{return JSON.parse(Buffer.from(q.headers.authorization.split('.')[1],'base64url')).sub}catch(e){return null}};
-async function addUser(email,pass,ok){const u={id:randomUUID(),email,pass,ok};USERS.set(email,u);await db.query('insert into auth.users(id,email) values($1,$2)',[u.id,email]);return u}
+const LEGAL=require('../legal.js'),VJ=require('../vercel.json'),HEAD=Object.fromEntries(VJ.headers.find(h=>h.source==='/(.*)').headers.map(h=>[h.key,h.value]));
+const permiso=(u,ks,ok=true)=>Promise.all(ks.map(k=>as(u.id,'select public.set_consent($1,$2,$3)',[k,LEGAL.VERSION,ok])));
+async function addUser(email,pass,ok,ks=['terminos','salud']){const u={id:randomUUID(),email,pass,ok};USERS.set(email,u);await db.query('insert into auth.users(id,email) values($1,$2)',[u.id,email]);if(ok)await permiso(u,ks);return u}
 async function api(q,url,body){const p=url.pathname,fail=(s,c)=>[s,{code:s,error_code:c,msg:c,message:c}];
  if(p==='/auth/v1/signup'){if(USERS.has(body.email))return [200,{...pubUser(USERS.get(body.email)),identities:[]}];const u=await addUser(body.email,body.password,false);CODES.set(u.email,'12345678');return [200,pubUser(u)]}
  if(p==='/auth/v1/otp'){if(!USERS.has(body.email))await addUser(body.email,null,false);CODES.set(body.email,'87654321');return [200,{}]}
@@ -23,6 +25,8 @@ async function api(q,url,body){const p=url.pathname,fail=(s,c)=>[s,{code:s,error
  if(p==='/auth/v1/logout')return [204,null];
  try{
   if(p==='/rest/v1/rpc/delete_my_account'){await as(uid,'select public.delete_my_account()');USERS.delete(me.email);return [204,null]}
+  if(p==='/rest/v1/rpc/set_consent'){await as(uid,'select public.set_consent($1,$2,$3)',[body.p_kind,body.p_version,body.p_ok]);return [204,null]}
+  if(p==='/rest/v1/consents')return [200,await as(uid,'select version,granted from public.consents where kind=$1 order by id desc limit 1',[url.searchParams.get('kind').replace('eq.','')])];
   if(p==='/rest/v1/rpc/take_plan')return [200,(await as(uid,'select public.take_plan() n'))[0].n];
   if(p==='/rest/v1/kv'&&url.searchParams.has('key')){const k=url.searchParams.get('key');return [200,k.startsWith('in.')?await as(uid,'select key,value from public.kv where key=any($1)',[k.slice(4,-1).split(',')]):await as(uid,'select key,value from public.kv where key like $1 and value is not null order by key desc limit 30',[k.slice(5).replace('*','%')])]}
   if(p==='/rest/v1/kv'&&q.method==='GET')return [200,await as(uid,'select key,value,updated_at,seq from public.kv where seq>$1 order by seq limit $2',[url.searchParams.get('seq').replace('gt.',''),url.searchParams.get('limit')])];
@@ -46,10 +50,10 @@ const server=http.createServer(async(q,r)=>{const url=new URL(q.url,'http://x');
   let t='';for await(const c of q)t+=c;const [s,o]=await api(q,url,t?JSON.parse(t):{});r.writeHead(s,{'content-type':'application/json','x-supabase-api-version':'2024-01-01'});return r.end(o===null?undefined:JSON.stringify(o))}
  if(url.pathname==='/api/config'){r.status=c=>{r.statusCode=c;return r};r.json=o=>{r.setHeader('content-type','application/json');r.end(JSON.stringify(noCloud||q.headers.host.startsWith('127.')?{}:o))};return cfg(q,r)}
  const f=path.join(ROOT,decodeURIComponent(url.pathname).replace(/\/$/,'/index.html'));if(!f.startsWith(ROOT))return r.writeHead(403).end();
- fs.readFile(f,(e,b)=>e?r.writeHead(404).end():r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}).end(b))});
+ fs.readFile(f,(e,b)=>e?r.writeHead(404).end():r.writeHead(200,{...HEAD,'content-type':MIME[path.extname(f)]||'application/octet-stream'}).end(b))});
 const errors=[];let browser;
 async function phone(host='localhost',hash='',onb=false){const c=await browser.newContext({viewport:{width:375,height:760},locale:'es-CL',serviceWorkers:'allow'}),p=await c.newPage();p.setDefaultTimeout(7000);if(!onb)await c.addInitScript(()=>localStorage.setItem('volt_onb','1'));
- p.on('console',m=>{if(m.type()==='error'&&!/status of (40[013]|42[29])|ERR_INTERNET_DISCONNECTED/.test(m.text()))errors.push(m.text()+' '+m.location().url)});p.on('pageerror',e=>errors.push('pageerror: '+e.message));
+ p.on('console',m=>{if(m.type()==='error'&&!(/ERR_FAILED/.test(m.text())&&/\/rest\/v1\//.test(m.location().url))/* sin red, el service worker responde por la nube simulada: solo pasa aquí, por compartir origen */&&!/status of (40[013]|42[29])|ERR_INTERNET_DISCONNECTED/.test(m.text()))errors.push(m.text()+' '+m.location().url)});p.on('pageerror',e=>errors.push('pageerror: '+e.message));
  p.tap=s=>p.locator(s).first().click();p.choose=t=>p.locator('#dlg button',{hasText:t}).first().click();p.tab=k=>p.tap(`nav [data-k="${k}"]`);
  p.fill2=async o=>{for(const k in o)await p.locator(`[data-in="ac"][data-k="${k}"]`).fill(o[k])};
  p.synced=()=>p.waitForFunction(()=>signed()&&!syncing&&syncSt==='ok'&&!pending().length);p.sync=async()=>{await p.waitForFunction(()=>!syncing);await p.evaluate(()=>sync());await p.synced()};
@@ -73,10 +77,44 @@ const tests={
   assert.equal((await as(b.id,'select * from public.profiles')).length,1,'cada uno ve solo su perfil');await as(b.id,ins,[b.id,'set','{}',T(0)]);
   await as(a.id,'select public.delete_my_account()');assert.equal((await db.query('select count(*)::int n from public.kv where user_id=$1',[a.id])).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from auth.users where id=$1',[a.id])).rows[0].n,0);assert.equal((await as(b.id,'select * from public.kv')).length,1,'B queda intacto')},
 
+ async 'RLS: en ninguna tabla se puede leer ni cambiar lo de otra persona'(){
+  const a=await addUser('ra@x.cl','x',true,['terminos','salud','ia']),b=await addUser('rb@x.cl','x',true,['terminos','salud','ia']);
+  /* cómo crear una fila de A en cada tabla con datos de personas: una tabla nueva sin su línea aquí hace fallar la prueba */
+  const seed={kv:"insert into public.kv(user_id,key,value,updated_at) values($1,'perfil','{\"les\":\"rodilla\"}',now())",profiles:null,consents:null,usage:'insert into public.usage(user_id,day,n) values($1,current_date,1)'},cerradas=['usage_total','usage_limits'];
+  const T=(await db.query("select c.relname n,c.relkind k,c.relrowsecurity r,exists(select 1 from pg_attribute x where x.attrelid=c.oid and x.attname='user_id' and not x.attisdropped) u from pg_class c join pg_namespace s on s.oid=c.relnamespace where s.nspname='public' and c.relkind in ('r','p','v','m','f') order by 1")).rows;
+  assert.deepEqual(T.map(t=>t.n),[...Object.keys(seed),...cerradas].sort(),'hay una tabla sin prueba de RLS');
+  const niega=(u,s,x)=>assert.rejects(as(u,s,x),/permission|row-level/i,s);
+  for(const t of T){assert.equal(t.k,'r',t.n+': las vistas no aplican RLS');assert(t.r,t.n+' sin RLS');const q='public.'+t.n;
+   await niega(null,'select * from '+q);await niega(null,'delete from '+q);
+   if(cerradas.includes(t.n)){assert(!t.u);await niega(b.id,'select * from '+q);continue}
+   assert(t.u,t.n);if(seed[t.n])await db.query(seed[t.n],[a.id]);
+   const foto=async()=>JSON.stringify((await db.query(`select * from ${q} where user_id=$1 order by 1,2`,[a.id])).rows),antes=await foto();assert(antes.length>5,t.n+' sin fila de A');
+   assert.equal((await as(b.id,`select * from ${q} where user_id=$1`,[a.id])).length,0,t.n+': B lee lo de A');assert((await as(b.id,'select * from '+q)).every(r=>r.user_id===b.id));
+   assert((await as(a.id,'select * from '+q)).length>0,t.n+': A sí ve lo suyo');
+   for(const s of [`delete from ${q} where user_id=$1`,`update ${q} set user_id=user_id where user_id=$1`])await as(b.id,s,[a.id]).catch(e=>assert(/permission|row-level/i.test(e.message),e.message));
+   const fila={...JSON.parse(antes)[0],key:'otra',day:'2020-01-01'},cols=Object.keys(JSON.parse(antes)[0]).filter(c=>c!=='id').join(',');await niega(b.id,`insert into ${q}(${cols}) select ${cols} from jsonb_populate_record(null::${q},$1::jsonb)`,[JSON.stringify(fila)]);
+   assert.equal(await foto(),antes,t.n+': cambió lo de A')}
+  const F=(await db.query("select p.proname n,has_function_privilege('anon',p.oid,'execute') an,has_function_privilege('authenticated',p.oid,'execute') au from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' order by 1")).rows;
+  assert.deepEqual(F.filter(f=>f.an),[]);assert.deepEqual(F.filter(f=>f.au).map(f=>f.n),['delete_my_account','has_consent','set_consent','take_plan'],'función nueva: revisar qué deja hacer')},
+
+ async 'permisos: sin ellos la base no guarda ni genera, y se pueden retirar'(){
+  const a=await addUser('pa@x.cl','x',true,[]),ins="insert into public.kv(user_id,key,value,updated_at) values($1,$2,'{}',now())",no=()=>assert.rejects(as(a.id,ins,[a.id,'x']),/row-level/);
+  await no();await permiso(a,['salud']);await no();await permiso(a,['terminos']);await as(a.id,ins,[a.id,'set']);assert.equal((await as(a.id,'select public.take_plan() n'))[0].n,-3);
+  await permiso(a,['salud'],false);await no();await assert.rejects(as(a.id,"update public.kv set value='1',updated_at=now()+interval '1 minute'"),/row-level/);assert.equal((await as(a.id,'select * from public.kv')).length,1,'leer sigue permitido');await as(a.id,'delete from public.kv');assert.equal((await as(a.id,'select * from public.kv')).length,0,'borrar también');
+  await assert.rejects(as(a.id,'update public.consents set granted=true'),/permission/);await assert.rejects(as(a.id,'delete from public.consents'),/permission/);await assert.rejects(as(a.id,"select public.set_consent('otro','1',true)"),/check/);await assert.rejects(as(null,"select public.set_consent('ia','1',true)"),/permission/);
+  /* en la app: versión anterior del texto → vuelve a preguntar; retirar IA → la función la rechaza */
+  const u=await addUser('pv@x.cl','clave-prueba-1',true,[]);for(const k of ['terminos','salud','ia'])await as(u.id,"select public.set_consent($1,'vieja',true)",[k]);
+  const p=await phone();await p.login('pv@x.cl','clave-prueba-1');await p.getByText('Tus permisos').waitFor();assert(await p.evaluate(()=>document.querySelector('#layer').scrollWidth<=375));for(const k of ['cter','csal','cia'])await p.locator(`[data-k="${k}"]`).check();await p.tap('[data-a="consgo"]');await p.synced();await p.perfilIA();
+  await p.evaluate(()=>{stack=[];render()});await p.tab('cfg');await p.tap('[data-a="priv"]');await p.tap('[data-a="consia"]');await p.getByText('Permiso retirado').waitFor();
+  const r=await p.evaluate(async()=>{const t=(await sb.auth.getSession()).data.session.access_token,x=await fetch('api/plan',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:'{"partes":["entreno"]}'});return [x.status,(await x.json()).error]});assert.deepEqual(r,[403,'permiso']);
+  await p.tap('[data-a="consoff"]');await p.getByText('hay que borrar la cuenta').waitFor();
+  /* retirado desde otro teléfono: este deja de subir */
+  await p.tap('[data-a="dlgX"]');await permiso(u,['salud'],false);const n=(await rows('pv@x.cl')).length;await p.evaluate(()=>{put('w_2026-02-02',{d:'2026-02-02',kg:1});return sync()});await p.evaluate(()=>sync());assert.equal((await rows('pv@x.cl')).length,n);await p.waitForFunction(()=>syncSt==='cons'||syncSt==='err')},
+
  async 'registro con código, dos teléfonos, conflicto, borrado y sin conexión'(){
   const p=await phone();assert.deepEqual(await p.evaluate(()=>[goals(),spItems().length]),[{k:0,p:0,f:0,c:0},0],'parte sin metas ni suplementos');
   await p.acct();await p.tap('[data-m="up"]');await p.fill2({email:'Uno@x.cl',pass:'corta'});await p.tap('[data-a="acgo"]');await p.getByText('al menos 8').waitFor();
-  await p.fill2({pass:'clave-prueba-1'});await p.tap('[data-a="acgo"]');await p.locator('[data-k="code"]').fill('00000000');await p.tap('[data-a="acgo"]');await p.getByText('El código no es correcto').waitFor();
+  await p.fill2({pass:'clave-prueba-1'});await p.tap('[data-a="acgo"]');await p.getByText('debes aceptar los Términos').waitFor();assert.equal(await p.locator('input:checked').count(),0,'nada viene marcado');await p.locator('[data-k="cter"]').check();await p.tap('[data-a="acgo"]');await p.getByText('Sin tu permiso no podemos').waitFor();assert(!USERS.has('uno@x.cl'));await p.tap('#layer [data-a="legal"][data-k="priv"]');await p.getByText('1. Quién responde por tus datos').waitFor();await p.tap('#layer [data-a="back"]');await p.locator('[data-k="csal"]').check();await p.tap('[data-a="acgo"]');await p.locator('[data-k="code"]').fill('00000000');await p.tap('[data-a="acgo"]');await p.getByText('El código no es correcto').waitFor();
   await p.locator('[data-k="code"]').fill('1234 5678');await p.tap('[data-a="acgo"]');await p.synced();
   await p.put('w_2026-01-02',{d:'2026-01-02',kg:70});await p.put('m_a',{id:'a',name:'Pan ñ',k:1});await p.synced();assert.equal((await rows('uno@x.cl')).length,2);
   const q=await phone();await q.login('uno@x.cl','mala-clave');await q.getByText('Correo o contraseña incorrectos').waitFor();await q.fill2({pass:'clave-prueba-1'});await q.tap('[data-a="acgo"]');await q.synced();
@@ -109,7 +147,7 @@ const tests={
   await p.login('beto@x.cl','clave-prueba-1');await p.synced();assert.equal(await p.get('notes'),undefined);assert.equal((await rows('beto@x.cl')).length,0);assert.equal((await rows('ana@x.cl')).length,2,'lo pendiente se subió antes de salir')},
 
  async 'código sin contraseña, recuperar contraseña y enlace del correo'(){
-  const p=await phone();await p.acct();await p.tap('[data-m="link"]');await p.fill2({email:'link@x.cl'});await p.tap('[data-a="acgo"]');await p.locator('[data-k="code"]').fill('87654321');await p.tap('[data-a="acgo"]');await p.synced();
+  const p=await phone();await p.acct();await p.tap('[data-m="link"]');await p.fill2({email:'link@x.cl'});await p.tap('[data-a="acgo"]');await p.put('w_2026-01-05',{d:'2026-01-05',kg:70});await p.locator('[data-k="code"]').fill('87654321');await p.tap('[data-a="acgo"]');await p.choose('Subirlos a mi cuenta');await p.getByText('Tus permisos').waitFor();assert.equal((await rows('link@x.cl')).length,0,'sin permiso no sube nada');await p.tap('[data-a="consgo"]');await p.getByText('debes aceptar').waitFor();await p.locator('[data-k="cter"]').check();await p.locator('[data-k="csal"]').check();await p.tap('[data-a="consgo"]');await p.synced();assert.equal((await rows('link@x.cl')).length,1);
   const q=await phone();await q.acct();await q.tap('[data-m="rec"]');await q.fill2({email:'link@x.cl'});await q.tap('[data-a="acgo"]');await q.locator('[data-k="code"]').fill('11112222');await q.tap('[data-a="acgo"]');await q.getByText('Nueva contraseña').waitFor();await q.fill2({pass:'clave-nueva-9'});await q.tap('[data-a="acgo"]');await q.synced();assert.equal(USERS.get('link@x.cl').pass,'clave-nueva-9');
   const s=session(USERS.get('link@x.cl')),h=t=>`#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600&refresh_token=${s.refresh_token}&token_type=bearer&type=${t}`;
   const m=await phone('localhost',h('magiclink'));await m.synced();const r=await phone('localhost',h('recovery'));await r.getByText('Nueva contraseña').waitFor();await r.fill2({pass:'clave-nueva-10'});await r.tap('[data-a="acgo"]');await r.synced();
@@ -138,7 +176,7 @@ async 'plan con IA: permiso, vista previa, cambios y aceptar'(){IA.modo='ok';IA.
   const c=logs.filter(l=>l.evento==='plan_ia');assert(c.length>=4&&c.every(l=>l.usd===.084),JSON.stringify(c[0]));assert(!/ia@x|barato/.test(JSON.stringify(logs)),'el log no lleva datos de la persona')},
 
  async 'plan con IA: reintento, límite diario, salud, menores y sesión'(){
-  const u=await addUser('lim@x.cl','clave-prueba-1',true),p=await phone();await p.login('lim@x.cl','clave-prueba-1');await p.synced();await p.perfilIA();
+  const u=await addUser('lim@x.cl','clave-prueba-1',true,['terminos','salud','ia']),p=await phone();await p.login('lim@x.cl','clave-prueba-1');await p.synced();await p.perfilIA();
   const go=(b={},h)=>p.evaluate(async([b,h])=>{const t=(await sb.auth.getSession()).data.session.access_token,x=await fetch('api/plan',{method:'POST',headers:{'content-type':'application/json',authorization:h||'Bearer '+t},body:JSON.stringify({partes:['entreno'],...b})});return {s:x.status,...await x.json()}},[b,h]),used=async()=>(await db.query('select coalesce(sum(n),0)::int n from public.usage where user_id=$1',[u.id])).rows[0].n;
   assert.equal((await go({},'Bearer a.b.c')).s,401);assert.equal((await go({},'nada')).s,401);assert.equal((await go({partes:['x']})).s,400);assert.equal((await go({pedido:'x'.repeat(501)})).s,400);
   assert.equal((await go({pedido:'estoy embarazada'})).error,'salud');const pf=await p.get('perfil');await p.put('perfil',{...pf,nac:'2015-01-01'});await p.synced();assert.equal((await go()).error,'menor');await p.put('perfil',{...pf,alerg:'blorfo'});await p.synced();assert.deepEqual((await go({partes:['dieta']})).palabras,['blorfo']);await p.put('perfil',pf);await p.synced();
@@ -147,9 +185,9 @@ async 'plan con IA: permiso, vista previa, cambios y aceptar'(){IA.modo='ok';IA.
   IA.modo='malo';IA.req.length=0;r=await go();assert.equal(r.entreno.error,'invalido');assert.equal(IA.req.length,2,'un solo reintento');
   IA.modo='consultar';r=await go();assert.equal(r.error,'salud');IA.modo='ok';IA.req.length=0;r=await go();assert.equal(r.s,429);assert.equal(r.error,'limite');assert.equal(IA.req.length,0);
   await assert.rejects(as(u.id,'update public.usage set n=0'),/permission/);await assert.rejects(as(u.id,'delete from public.usage'),/permission/);await assert.rejects(as(u.id,'update public.usage_limits set per_user=99'),/permission/);await assert.rejects(as(null,'select public.take_plan()'),/permission/);
-  const v=await addUser('tope@x.cl','x',true);await db.query('update public.usage_limits set per_app=0');assert.equal((await as(v.id,'select public.take_plan() n'))[0].n,-2);await db.query('update public.usage_limits set per_app=50');
-  await p.tab('train');await p.evaluate(()=>LS.set('volt_ia_ok',1));await p.tap('[data-a="ia"]');await p.tap('[data-a="iagen"]');await p.getByText('Tu meta está bajo tu mínimo seguro').waitFor();await p.tap('[data-a="iapart"][data-k="dieta"]');await p.tap('[data-a="iagen"]');await p.getByText('Ya usaste tus generaciones de hoy').waitFor();
-  const w=await addUser('err@x.cl','clave-prueba-1',true),q=await phone();await q.login('err@x.cl','clave-prueba-1');await q.synced();await q.perfilIA();await q.evaluate(()=>LS.set('volt_ia_ok',1));await q.tab('train');await q.tap('[data-a="ia"]');for(const [m,x] of [['rechazo','no pudo responder'],['caida','No se pudo generar']]){IA.modo=m;await q.tap('[data-a="iagen"]');await q.getByText(x).waitFor()}IA.modo='ok'},
+  const v=await addUser('tope@x.cl','x',true,['terminos','salud','ia']);await db.query('update public.usage_limits set per_app=0');assert.equal((await as(v.id,'select public.take_plan() n'))[0].n,-2);await db.query('update public.usage_limits set per_app=50');
+  await p.tab('train');await p.tap('[data-a="ia"]');await p.tap('[data-a="iagen"]');await p.getByText('Tu meta está bajo tu mínimo seguro').waitFor();await p.tap('[data-a="iapart"][data-k="dieta"]');await p.tap('[data-a="iagen"]');await p.getByText('Ya usaste tus generaciones de hoy').waitFor();
+  const w=await addUser('err@x.cl','clave-prueba-1',true,['terminos','salud','ia']),q=await phone();await q.login('err@x.cl','clave-prueba-1');await q.synced();await q.perfilIA();await q.tab('train');await q.tap('[data-a="ia"]');for(const [m,x] of [['rechazo','no pudo responder'],['caida','No se pudo generar']]){IA.modo=m;await q.tap('[data-a="iagen"]');await q.getByText(x).waitFor()}IA.modo='ok'},
 
  async 'sin Supabase configurado funciona en modo local; sin metas ni peso no hay valores raros'(){
   const p=await phone('127.0.0.1');await p.waitForTimeout(400);await p.tab('cfg');assert.equal(await p.locator('[data-a="acct"]').count(),0);

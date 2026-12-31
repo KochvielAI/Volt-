@@ -59,6 +59,18 @@
 - **Costo:** una línea `plan_ia` por llamada en los logs de Vercel, con tokens y USD, sin datos de la persona.
 - **Tests:** `node --test tests/plan.test.js` y `node tests/cuenta.test.js` (IA simulada; falta probar con la API real).
 
+## Parte 7: privacidad y términos (2026-12-31)
+- **Textos:** `legal.js` (política, términos, servicios externos, aviso fijo). Son un BORRADOR sin revisión legal. Faltan los datos de `RESPONSABLE`, que son públicos. Con la revisión hecha: `BORRADOR=false`. Direcciones directas: `/#privacidad` y `/#terminos`.
+- **Cambiar el texto:** al subir `VERSION` en `legal.js`, a todos se les pide aceptar de nuevo antes de seguir sincronizando (y también para la IA).
+- **Ley:** hoy rige la 19.628 en su versión actual. La 21.719 rige desde el 15-10-2027 (postergada por la 21.855, confirmado solo en fuentes secundarias). La política sigue el art. 14 ter de la nueva.
+- **Permisos:** tabla `consents`, solo se agregan filas con `set_consent()` y vale la última de cada tipo (`terminos`, `salud`, `ia`). La base no deja guardar en `kv` sin `terminos` y `salud`; `take_plan()` devuelve -3 sin los tres. Leer y borrar lo propio siempre se puede.
+- **Orden al publicar:** la app v7 necesita el `schema.sql` nuevo para sincronizar, y con el SQL nuevo la v6 deja de subir hasta actualizarse. Los datos esperan en el teléfono.
+- **Cliente:** `localStorage.volt_cons` es copia de los permisos; `volt_cons_p` guarda lo marcado al registrarse hasta confirmar el correo. Reemplazan a `volt_ia_ok`.
+- **Menores:** cuentas solo para mayores de 18 (casilla, y la fecha de nacimiento del perfil si existe). Sin cuenta pueden usar la app.
+- **Servicio externo nuevo:** agregarlo en `SERVICIOS` de `legal.js` y en la CSP de `vercel.json`; `tests/legal.test.js` falla si no coinciden. La CSP bloquea lo demás.
+- **Tabla nueva:** agregar su línea en la prueba «RLS: en ninguna tabla…» de `tests/cuenta.test.js`; si falta, la prueba falla.
+- **Preguntas para el abogado:** si el art. 16 bis alcanza a esta app, contratos con Supabase, Anthropic y Vercel, prueba del consentimiento tras borrar la cuenta, plazo de copias de seguridad, responsabilidad y tribunales.
+
 ## Pendiente o conocido
 - El respaldo no incluye borrados: una rutina base (`d1`–`d5`) borrada en la versión vieja reaparece al importar.
 - Open Food Facts necesita internet. El lector funciona sin internet una vez guardado en el caché.

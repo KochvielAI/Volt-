@@ -53,7 +53,7 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');const 
   if(r.error)return no(422,r.error,{minimo:r.minimo,palabras:r.palabras});
   /* el plan anterior vuelve del teléfono: solo pasa si tiene la forma esperada */
   const previo={entreno:P.Entreno.shape.dias.safeParse(b.previo.entreno).data,dieta:P.Previo.safeParse(b.previo.dieta).data};
-  const restan=await db('/rest/v1/rpc/take_plan',{});if(restan<0)return no(429,restan===-1?'limite':'limite_app');
+  const restan=await db('/rest/v1/rpc/take_plan',{});if(restan===-3)return no(403,'permiso');if(restan<0)return no(429,restan===-1?'limite':'limite_app');
   const cli=new Anthropic({maxRetries:1,timeout:140000}),signal=AbortSignal.timeout(fin-Date.now());
   const out=await Promise.all(partes.map(k=>generar(cli,k,p,r,pedido,previo[k],signal,fin).catch(e=>{
    console.error(JSON.stringify({evento:'plan_error',parte:k,tipo:e?.name,estado:e?.status,id:e?.requestID}));/* sin datos de la persona */

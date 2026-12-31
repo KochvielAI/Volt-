@@ -76,6 +76,7 @@ button:disabled{opacity:.5}.ring{display:block;margin:0 auto}
 <div id="toast"></div>
 <button id="upd" data-a="upd">Hay una versión nueva, toca para actualizar</button>
 <script src="calorias.js"></script>
+<script src="legal.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -257,7 +258,8 @@ const TABS={
  cfg(){const s=settings();return `<h1>Ajustes</h1>${acctCard()}${perfilCard()}${iaCard()}<div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
   ${goalsCard(s)}${remCard(s)}<div class="card"><h3>Respaldo</h3><p class="mut">${idb?'Guardado en este teléfono'+(signed()?' y en tu cuenta':''):'Este navegador no deja guardar datos: exporta un respaldo antes de cerrar'}</p><button class="pri full" data-a="export">Exportar respaldo</button><label class="mut" style="display:block;margin-top:10px">Importar respaldo<input type="file" accept=".json,application/json" data-ch="import"></label></div>
   <div class="card"><h3>Imágenes sin internet</h3><p class="mut">Descarga las fotos de todos los ejercicios a este teléfono (unos 13 MB).</p><button class="full" data-a="dl">Descargar imágenes</button><p class="mut" id="dlp"></p></div>
-  <p class="mut">Ejercicios: free-exercise-db (dominio público).</p>`}};
+  <button class="item" data-a="priv"><div class="g"><b>Privacidad y datos</b><div class="mut">Política, términos, permisos y tus datos</div></div></button>
+  <p class="mut">${LEGAL.AVISO}</p><p class="mut">Ejercicios: free-exercise-db (dominio público).</p>`}};
 
 function setRows(s,e,i,prs,live){const prev=lastEntry(e.x,s.start,s.id);let n=0;
  return `<div class="set head"><span>Serie</span><span>Anterior</span><span>kg</span><span>Reps</span><span>RPE</span><span>✓</span></div>`+e.sets.map((x,j)=>{const p=prevFor(prev,e.sets,j),lab=x.t==='w'?'C':x.t==='d'?'D':x.t==='f'?'F':++n;if(x.t==='d'||x.t==='f')n++;
@@ -530,7 +532,7 @@ TABS.food=function(){const r=dayRec(fday),t=tot(r),g=goals(),over=g.k>0&&t.k>g.k
  ${bar('Proteína',t.p,g.p,true)}${bar('Grasa',t.f,g.f)}${bar('Carbohidratos',t.c,g.c)}</div>`
  +MEALS.map(([m,n,ic])=>{const l=mealOf(r,m),mt=mtot(l);return `<div class="card"><div class="row"><h3 class="g">${ic} ${n}</h3><span class="mut">${f0(mt.k)} kcal</span><button data-a="fmenu" data-m="${m}" aria-label="Opciones de ${n}">⋯</button></div>${l.map((e,i)=>`<button class="mrow" data-a="fedit" data-m="${m}" data-i="${i}"><div class="g"><b>${esc(e.n)}</b><div class="mut">${f1(e.g)} g · P ${f0(e.g*e.p/100)} · G ${f0(e.g*e.f/100)} · C ${f0(e.g*e.c/100)}</div></div><b>${f0(e.g*e.k/100)}</b></button>`).join('')}<button class="full ${l.length?'ghost':'pri'}" data-a="fadd" data-m="${m}" style="margin-top:8px">+ Agregar alimento</button></div>`}).join('')
  +`<p class="mut">Valores aproximados. Las metas se cambian en Ajustes.</p>`};
-const goalsCard=s=>`<div class="card"><h3>Metas diarias</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${[['gk','Calorías (kcal)'],['gp','Proteína (g)'],['gf','Grasa (g)'],['gc','Carbos (g)']].map(([k,n])=>`<label class="mut">${n}<input inputmode="numeric" data-ch="${k}" value="${esc(s[k]||'')}" placeholder="Sin meta"></label>`).join('')}</div></div>`;
+const goalsCard=s=>`<div class="card"><h3>Metas diarias</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${[['gk','Calorías (kcal)'],['gp','Proteína (g)'],['gf','Grasa (g)'],['gc','Carbos (g)']].map(([k,n])=>`<label class="mut">${n}<input inputmode="numeric" data-ch="${k}" value="${esc(s[k]||'')}" placeholder="Sin meta"></label>`).join('')}</div><p class="mut" style="margin:10px 0 0">${LEGAL.AVISO}</p></div>`;
 
 Object.assign(VIEWS,{
  fadd(v){return `<div class="top">${back()}<div class="g"><b>Agregar a ${mealName(v.meal)}</b><div class="mut">${dayLabel(fday)}</div></div><button class="pri" data-a="back">Listo</button></div><div class="wrap"><div class="row"><input type="search" data-in="fq" placeholder="Buscar: palta, marraqueta, yogur…" value="${esc(fs.q)}"><button data-a="scan" aria-label="Escanear código de barras" style="flex:none;width:56px">📷</button></div>
@@ -808,7 +810,7 @@ const SPUL={zinc:{m:40,u:'mg',t:'zinc',s:'IOM, 2001'},
  vitd:{m:4000,u:'UI',t:'vitamina D',s:'IOM, 2011 (Ross et al., J Clin Endocrinol Metab)'},
  hierro:{m:45,u:'mg',t:'hierro',s:'IOM, 2001'},calcio:{m:2500,u:'mg',t:'calcio',s:'IOM, 2011 (Ross et al., J Clin Endocrinol Metab)'},
  cafeina:{m:400,u:'mg',t:'cafeína',s:'EFSA, 2015 (EFSA Journal)'}};
-const SPDISC='Información general, no reemplaza a un médico.';
+const SPDISC=LEGAL.AVISO;
 const spDisc=()=>`<p class="mut" style="text-align:center;margin:14px 0 0">${SPDISC}</p>`;
 const evB=e=>`<span class="ev ev${e}" title="${esc(EVN[e])}">${e}</span>`;
 const r2=n=>Math.round(n*100)/100;
@@ -993,7 +995,7 @@ const signed=()=>!!user&&own?.uid===user.id;
 const pending=()=>[...rec].filter(([,r])=>r.p!==0);
 const dlgOpen=()=>$('#dlg').style.display==='flex';
 const saveRec=(k,r)=>idbOp('kv','readwrite',s=>s.put(r,k));
-const syncText=()=>!user?'Tu sesión se cerró. Vuelve a entrar para sincronizar; tus datos siguen en este teléfono.':!signed()?'Falta elegir qué hacer con los datos de este teléfono.':{run:'Sincronizando…',ok:'Sincronizado',off:'Sin conexión: se subirá cuando vuelva',err:'No se pudo sincronizar: se reintentará'}[syncSt]||'';
+const syncText=()=>!user?'Tu sesión se cerró. Vuelve a entrar para sincronizar; tus datos siguen en este teléfono.':!signed()?'Falta elegir qué hacer con los datos de este teléfono.':{cons:'Falta tu permiso para guardar tus datos en la nube.',run:'Sincronizando…',ok:'Sincronizado',off:'Sin conexión: se subirá cuando vuelva',err:'No se pudo sincronizar: se reintentará'}[syncSt]||'';
 function setSync(s){syncSt=s;const e=$('#layer #sync')||$('#sync');if(e)e.textContent=syncText()}
 function schedSync(ms){if(!signed())return;clearTimeout(syncT);syncT=setTimeout(sync,ms)}
 async function cloudCfg(){if(navigator.onLine===false)return null;try{const j=await (await fetch('api/config')).json();if(j.url&&j.key){LS.set('volt_cfg',j);return j}}catch(e){}return null}
@@ -1014,13 +1016,14 @@ function claim(){if(!user||own?.uid===user.id)return;
  if(![...rec].some(([,r])=>!r.d))return wipeAndUse();
  menu('Este teléfono tiene datos que no están en ninguna cuenta',[['Subirlos a mi cuenta',adopt,'pri'],['Borrarlos y usar solo los de mi cuenta',()=>confirmBox('¿Borrar los datos de este teléfono? No se puede deshacer.','Sí, borrar',wipeAndUse),'dang']])}
 function adopt(){if(!user)return;own={uid:user.id,email:user.email||'',seq:0};LS.set('volt_sync',own);stack=stack.filter(v=>v.v!=='acct');render();sync()}
-async function wipe(){own=null;LS.set('volt_onb',null);LS.set('volt_sync',null);LS.set('volt_act',null);LS.set('volt_plan',null);LS.set('volt_ia_ok',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
+async function wipe(){own=null;LS.set('volt_onb',null);LS.set('volt_sync',null);LS.set('volt_act',null);LS.set('volt_plan',null);LS.set('volt_cons',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
 
 async function sync(){clearTimeout(syncT);if(!sb||!signed()||syncing)return;
  if(navigator.onLine===false)return setSync('off');
  if(dlgOpen())return schedSync(3000);
  syncing=true;setSync('run');const o=own;let ch=false,again=0;
  try{
+  if(!consOk()){await loadCons();if(own!==o)return;if(!consOk()){setSync('cons');return askCons()}}
   for(;;){/* bajar lo nuevo */
    const {data,error}=await sb.from('kv').select('key,value,updated_at,seq').gt('seq',o.seq).order('seq').limit(500);
    if(error)throw error;if(own!==o)return;if(dlgOpen()){again=3000;break}
@@ -1059,20 +1062,20 @@ VIEWS.acct=v=>{const d=v.draft,T={in:'Entrar',up:'Crear cuenta',link:'Entrar sin
   alt=(m,t)=>`<button class="full ghost" data-a="acmode" data-m="${m}" style="margin-top:8px">${t}</button>`,
   msg=d.msg?`<p class="mut" role="status" style="color:var(--t)">${esc(d.msg)}</p>`:'';
  const head=t=>`<div class="top">${back()}<div class="g"><b>${t}</b></div></div><div class="wrap">`;
- if(user&&d.mode!=='pass')return head('Mi cuenta')+`<div class="card"><b>${esc(user.email)}</b><p class="mut" id="sync">${syncText()}</p>${signed()?'<button class="full" data-a="acsync">Sincronizar ahora</button>':'<button class="pri full" data-a="acclaim">Elegir qué hacer</button>'}</div>
+ if(user&&d.mode!=='pass')return head('Mi cuenta')+`<div class="card"><b>${esc(user.email)}</b><p class="mut" id="sync">${syncText()}</p>${signed()?'<button class="full" data-a="acsync">Sincronizar ahora</button>'+(consOk()?'':'<button class="pri full" data-a="consrev" style="margin-top:8px">Revisar permisos</button>'):'<button class="pri full" data-a="acclaim">Elegir qué hacer</button>'}</div>
   <button class="full" data-a="acmode" data-m="pass">Cambiar contraseña</button><button class="full" data-a="acout" style="margin-top:8px">Cerrar sesión</button>
   <button class="full ghost dang" data-a="acdel" style="margin-top:24px">Borrar mi cuenta y todos mis datos</button></div>`;
  return head(T[d.mode])+`<div class="card">${msg}${{
   in:()=>mail+inp('pass','Contraseña','type="password" autocomplete="current-password"')+btn('Entrar')+alt('link','Entrar sin contraseña')+alt('rec','Olvidé mi contraseña')+alt('up','Crear una cuenta'),
-  up:()=>mail+inp('pass','Contraseña (mínimo 8 caracteres)','type="password" autocomplete="new-password"')+btn('Crear cuenta')+alt('in','Ya tengo cuenta'),
-  link:()=>'<p class="mut">Te mandamos un correo con un código. Si no tienes cuenta, se crea.</p>'+mail+btn('Enviarme el código')+alt('in','Usar contraseña'),
+  up:()=>mail+inp('pass','Contraseña (mínimo 8 caracteres)','type="password" autocomplete="new-password"')+consBoxes(d,!!LS.get('volt_cfg')?.ia)+btn('Crear cuenta')+alt('in','Ya tengo cuenta'),
+  link:()=>'<p class="mut">Te mandamos un correo con un código. Si no tienes cuenta, se crea, y te pediremos permiso antes de guardar tus datos.</p>'+legalLinks()+mail+btn('Enviarme el código')+alt('in','Usar contraseña'),
   rec:()=>'<p class="mut">Te mandamos un código para poner una contraseña nueva.</p>'+mail+btn('Enviarme el código')+alt('in','Volver'),
   code:()=>`<p class="mut">Lo mandamos a ${esc(d.email)}. Si no llega, revisa spam. Escribe aquí el código: el enlace del correo se abre en Safari, no en esta app.</p>`+inp('code','Código','inputmode="numeric" autocomplete="one-time-code"')+btn('Confirmar')+alt(d.from,'Pedir otro código'),
   pass:()=>inp('pass','Contraseña nueva (mínimo 8 caracteres)','type="password" autocomplete="new-password"')+btn('Guardar contraseña')}[d.mode]()}</div></div>`};
 /* llamadas a Supabase por pantalla; devuelven la pantalla siguiente o nada si onAuth() se encarga */
 const ACGO={
  async in(d){const {error}=await sb.auth.signInWithPassword({email:d.email,password:d.pass});if(error?.code==='email_not_confirmed'){await sb.auth.resend({type:'signup',email:d.email});d.from='in';d.kind='email';d.msg=AERR.email_not_confirmed;return 'code'}if(error)throw error},
- async up(d){const {data,error}=await sb.auth.signUp({email:d.email,password:d.pass,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session)return;if(data.user?.identities?.length===0)throw {code:'user_already_exists'};d.from='up';d.kind='email';return 'code'},
+ async up(d){const {data,error}=await sb.auth.signUp({email:d.email,password:d.pass,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session){LS.set('volt_cons_p',consPend(d));return sync()}if(data.user?.identities?.length===0)throw {code:'user_already_exists'};LS.set('volt_cons_p',consPend(d));d.from='up';d.kind='email';return 'code'},
  async link(d){const {error}=await sb.auth.signInWithOtp({email:d.email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;d.from='link';d.kind='email';return 'code'},
  async rec(d){const {error}=await sb.auth.resetPasswordForEmail(d.email,{redirectTo:location.origin+location.pathname});if(error)throw error;d.from='rec';d.kind='recovery';return 'code'},
  async code(d){recovering=d.kind==='recovery';const {error}=await sb.auth.verifyOtp({email:d.email,token:d.code.replace(/\s/g,''),type:d.kind});if(error){recovering=false;throw error}},
@@ -1081,7 +1084,7 @@ Object.assign(A,{
  acct(){open({v:'acct',draft:{mode:'in',email:own?.email||'',pass:'',code:'',msg:''}})},
  acmode(d){const x=top_().draft;x.mode=d.m;x.msg='';x.code='';x.pass='';render()},
  async acgo(){const v=top_(),d=v.draft;if(d.busy)return;d.email=d.email.trim().toLowerCase();
-  const bad=d.mode!=='pass'&&!/^\S+@\S+\.\S+$/.test(d.email)?'Escribe tu correo.':(d.mode==='up'||d.mode==='pass')&&d.pass.length<8?'La contraseña necesita al menos 8 caracteres.':d.mode==='in'&&!d.pass?'Escribe tu contraseña.':d.mode==='code'&&!/^\d{6,10}$/.test(d.code.replace(/\s/g,''))?'Escribe el código completo del correo.':'';
+  const bad=d.mode!=='pass'&&!/^\S+@\S+\.\S+$/.test(d.email)?'Escribe tu correo.':(d.mode==='up'||d.mode==='pass')&&d.pass.length<8?'La contraseña necesita al menos 8 caracteres.':d.mode==='in'&&!d.pass?'Escribe tu contraseña.':d.mode==='code'&&!/^\d{6,10}$/.test(d.code.replace(/\s/g,''))?'Escribe el código completo del correo.':d.mode==='up'?consErr(d):'';
   d.msg=bad;if(bad)return render();
   d.busy=true;render();try{const m=await ACGO[d.mode](d);if(m)d.mode=m;d.pass=''}catch(e){d.msg=aerr(e)}d.busy=false;if(top_()===v)render()},
  acsync(){sync()},acclaim(){claim()},
@@ -1090,8 +1093,43 @@ Object.assign(A,{
   leave()},
  acdel(){confirmBox('¿Borrar tu cuenta y todos tus datos de la nube y de este teléfono? Si quieres conservarlos, exporta antes un respaldo en Ajustes.','Continuar',()=>confirmBox('Última confirmación: no se puede deshacer.','Sí, borrar todo',async()=>{
   let error;try{({error}=await sb.rpc('delete_my_account'))}catch(e){error=e}if(error)return toast('No se pudo borrar la cuenta. '+aerr(error));leave('Tu cuenta y tus datos se borraron')}))}});
+/* ---------- privacidad: permisos y textos (legal.js) ----------
+   volt_cons = {uid, v, terminos, salud, ia}: copia de lo guardado en la tabla consents; sin terminos y salud no se sincroniza.
+   volt_cons_p = {email, v, ks}: lo marcado al registrarse, hasta que se confirma el correo y se puede guardar. */
+let consAsked=false;
+const cons=()=>{const c=LS.get('volt_cons');return user&&c?.uid===user.id&&c.v===LEGAL.VERSION?c:null};
+const consOk=()=>{const c=cons();return !!(c?.terminos&&c.salud)};
+async function setCons(ks,ok){const uid=user.id;for(const k of ks){const {error}=await sb.rpc('set_consent',{p_kind:k,p_version:LEGAL.VERSION,p_ok:ok});if(error)throw error;if(user?.id!==uid)return;LS.set('volt_cons',{...(cons()||{uid,v:LEGAL.VERSION}),[k]:ok})}}
+async function loadCons(){const uid=user.id,c={uid,v:LEGAL.VERSION};
+ for(const k of ['terminos','salud','ia']){const {data,error}=await sb.from('consents').select('version,granted').eq('kind',k).order('id',{ascending:false}).limit(1);if(error)throw error;c[k]=!!(data[0]?.granted&&data[0].version===LEGAL.VERSION)}
+ if(user?.id!==uid)return;LS.set('volt_cons',c);
+ const p=LS.get('volt_cons_p');if(p&&p.email===(user.email||'').toLowerCase()&&p.v===LEGAL.VERSION)await setCons(p.ks.filter(k=>!c[k]),true);LS.set('volt_cons_p',null)}
+const consPend=d=>({email:d.email,v:LEGAL.VERSION,ks:['terminos','salud',...(d.cia?['ia']:[])]});
+const consErr=d=>pfMinor(perfil())?'Las cuentas son solo para mayores de 18 años. Puedes seguir usando VOLT sin cuenta en este teléfono.':!d.cter?'Para tener una cuenta debes aceptar los Términos y tener 18 años o más.':!d.csal?'Sin tu permiso no podemos guardar tus datos en la nube. Puedes usar VOLT sin cuenta.':'';
+const legalBtn=(k,t)=>`<button type="button" class="ghost" data-a="legal" data-k="${k}" style="padding:0;min-height:0;border:0;color:var(--a);text-decoration:underline;font:inherit;display:inline">${t}</button>`;
+const legalLinks=()=>`<p class="mut">${legalBtn('priv','Política de privacidad')} · ${legalBtn('ter','Términos')}</p>`;
+const IADATOS='tu edad, sexo, peso, estatura, objetivo, metas, experiencia, días de entreno, equipamiento, limitaciones, alergias, preferencias, presupuesto y los cambios que pidas';
+const consBoxes=(d,ia)=>[['cter',`Tengo 18 años o más y acepto los ${legalBtn('ter','Términos')}.`],['csal',`Autorizo a VOLT a guardar en la nube mis datos de salud (peso, medidas, comidas, entrenamientos, suplementos, lesiones y alergias) para sincronizarlos, como explica la ${legalBtn('priv','Política de privacidad')}. Pueden quedar fuera de Chile.`],...(ia?[['cia',`Opcional: autorizo enviar a Anthropic, en el extranjero, ${IADATOS}, solo cuando yo pida un plan con IA.`]]:[])]
+ .map(([k,t])=>`<label style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:15px"><input type="checkbox" data-ch="cons" data-k="${k}" ${d[k]?'checked':''} style="flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--a)"><span>${t}</span></label>`).join('');
+function consChange(el,k){if(k!=='cons')return false;top_().draft[el.dataset.k]=el.checked;return true}
+/* una vez por apertura y sin interrumpir lo que la persona está haciendo; siempre queda en Ajustes → Cuenta */
+function askCons(){if(consAsked||stack.length&&top_().v!=='acct')return;consAsked=true;stack=[{v:'cons',draft:{}}];render()}
+const legalHead=t=>`<div class="top">${back()}<div class="g"><b>${t}</b></div></div><div class="wrap">`;
+Object.assign(VIEWS,{
+ legal(v){const L=v.k==='ter'?LEGAL.TERMINOS:LEGAL.POLITICA;return legalHead(v.k==='ter'?'Términos':'Política de privacidad')+`${LEGAL.BORRADOR?'<div class="card" style="border-color:#F5C451"><p style="margin:0">Borrador: falta la revisión de un abogado.</p></div>':''}<p class="mut">Versión ${LEGAL.VERSION} · ${LEGAL.FECHA}</p>${L.map(([t,ps])=>`<h2>${esc(t)}</h2>`+ps.map(p=>Array.isArray(p)?`<ul style="padding-left:20px">${p.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ul>`:`<p>${esc(p)}</p>`).join('')).join('')}<p class="mut">${LEGAL.AVISO}</p></div>`},
+ cons(v){const d=v.draft;return legalHead('Tus permisos')+`<div class="card"><p style="margin-top:0">Antes de guardar tus datos en la nube necesitamos tu permiso. Hasta entonces se quedan solo en este teléfono.</p>${d.msg?`<p role="alert" style="color:#F5C451">${esc(d.msg)}</p>`:''}${consBoxes(d,iaOn())}<button class="pri full" data-a="consgo" ${d.busy?'disabled':''}>${d.busy?'Un momento…':'Guardar y continuar'}</button></div><button class="full" data-a="acout">No acepto: cerrar sesión</button><button class="full ghost dang" data-a="acdel" style="margin-top:8px">Borrar mi cuenta y todos mis datos</button></div>`},
+ priv(){const c=cons();return legalHead('Privacidad y datos')+`<button class="item" data-a="legal" data-k="priv"><div class="g"><b>Política de privacidad</b></div></button><button class="item" data-a="legal" data-k="ter"><div class="g"><b>Términos</b></div></button>
+  <div class="card"><h3>Exportar mis datos</h3><p class="mut">Descarga todos tus registros en un archivo. También sirve de respaldo.</p><button class="full" data-a="export">Exportar mis datos</button></div>
+  ${signed()?`<div class="card"><h3>Mis permisos</h3><p><b>Datos de salud en la nube:</b> ${consOk()?'aceptado':'falta tu permiso'}</p><button class="full" data-a="${consOk()?'consoff':'consrev'}">${consOk()?'Retirar permiso':'Revisar permisos'}</button>${iaOn()||c?.ia?`<p><b>Plan con IA:</b> ${c?.ia?'aceptado':'no aceptado'}</p>${c?.ia?'<button class="full" data-a="consia">Retirar permiso</button>':'<p class="mut">Te lo pediremos si abres «Mi plan con IA».</p>'}`:''}</div><button class="full ghost dang" data-a="acdel">Borrar mi cuenta y todos mis datos</button>`:'<p class="mut">No tienes una sesión abierta: tus registros están solo en este teléfono.</p>'}<p class="mut">${LEGAL.AVISO}</p></div>`}});
+Object.assign(A,{
+ priv(){open({v:'priv'})},legal(d){open({v:'legal',k:d.k})},consrev(){open({v:'cons',draft:{}})},
+ async consgo(){const v=top_(),d=v.draft;if(d.busy)return;d.msg=consErr(d);if(d.msg)return render();d.busy=true;render();
+  try{await setCons(['terminos','salud',...(d.cia?['ia']:[])],true);stack=stack.filter(x=>x!==v);sync()}catch(e){d.msg=aerr(e)}d.busy=false;render()},
+ consoff(){menu('Sin este permiso no podemos guardar tus datos en la nube, así que hay que borrar la cuenta. Exporta antes tus datos: podrás importarlos y seguir usando VOLT sin cuenta.',[['Exportar mis datos',()=>A.export(),'pri'],['Borrar mi cuenta',()=>A.acdel(),'dang']])},
+ async consia(){try{await setCons(['ia'],false);LS.set('volt_plan',null);toast('Permiso retirado')}catch(e){toast('No se pudo retirar. '+aerr(e))}render()}});
+
 /* cierra la sesión de este teléfono y borra su copia local (la nube la conserva, salvo al borrar la cuenta) */
-async function leave(msg){if(signed())await wipe();try{await sb.auth.signOut({scope:'local'})}catch(e){}LS.set('volt_auth',null);LS.set('volt_msg',msg||'Sesión cerrada');location.reload()}
+async function leave(msg){if(signed())await wipe();try{await sb.auth.signOut({scope:'local'})}catch(e){}LS.set('volt_auth',null);LS.set('volt_cons_p',null);LS.set('volt_msg',msg||'Sesión cerrada');location.reload()}
 function acInput(el,k,v){if(k==='ac'){top_().draft[el.dataset.k]=v;return true}return false}
 
 /* ---------- perfil y metas calculadas (fórmulas en calorias.js) ----------
@@ -1143,7 +1181,7 @@ const pfInput=(f,d)=>{const v=esc(d[f.k]??'');return f.t==='text'?`<textarea row
 function pfDraft(){const p=perfil()||{},d={};for(const f of PF)d[f.k]=p[f.k]==null?'':String(p[f.k]).replace('.',f.t==='num'?',':'.');const w=wList().slice(-1)[0];d.kg0=d.kg=w?String(w.kg).replace('.',','):'';d.pct=p.pct==null?'':String(p.pct);return d}
 Object.assign(VIEWS,{
  onb(v){const d=v.draft;
-  if(v.step<0)return `<div class="wrap" style="padding-top:calc(48px + env(safe-area-inset-top))"><h1>Bienvenido a VOLT <span class="neon">⚡</span></h1><p>Unas preguntas cortas para calcular tus calorías y macros. Puedes cambiar todo después en Ajustes.</p><button class="pri full" data-a="onbnext" style="min-height:64px;font-size:19px">Empezar</button>${sb&&!user?'<button class="full" data-a="acct" style="margin-top:8px">Ya tengo cuenta</button>':''}<button class="full ghost" data-a="onbx" style="margin-top:8px">Ahora no</button></div>`;
+  if(v.step<0)return `<div class="wrap" style="padding-top:calc(48px + env(safe-area-inset-top))"><h1>Bienvenido a VOLT <span class="neon">⚡</span></h1><p>Unas preguntas cortas para calcular tus calorías y macros. Puedes cambiar todo después en Ajustes.</p><button class="pri full" data-a="onbnext" style="min-height:64px;font-size:19px">Empezar</button>${sb&&!user?'<button class="full" data-a="acct" style="margin-top:8px">Ya tengo cuenta</button>':''}<button class="full ghost" data-a="onbx" style="margin-top:8px">Ahora no</button>${legalLinks()}<p class="mut">${LEGAL.AVISO}</p></div>`;
   const L=pfFields(d),f=L[v.step],val=String(d[f.k]??'');
   return `<div class="top"><button data-a="onbprev" aria-label="Atrás">‹</button><div class="g"><div class="mbar" style="margin:0"><i style="width:${(v.step+1)/L.length*100}%"></i></div><div class="mut">${v.step+1} de ${L.length}</div></div><button class="ghost" data-a="onbx">Ahora no</button></div>
   <div class="wrap"><h1>${f.n}</h1>${f.h?`<p class="mut">${f.h}</p>`:''}${f.o?f.o.map(o=>`<button class="item ${val===o[0]?'on':''}" data-a="onbpick" data-v="${o[0]}"><div class="g"><b>${o[1]}</b>${o[2]?`<div class="mut">${o[2]}</div>`:''}</div></button>`).join(''):pfInput(f,d)}
@@ -1169,7 +1207,7 @@ Object.assign(VIEWS,{
   ${r.extra?st('4. Ajustes semanales que aceptaste',`${r.extra>0?'+':'−'}${Math.abs(r.extra)} kcal → ${f0(r.pedida)} kcal`):''}
   ${st((r.extra?5:4)+'. Mínimo seguro: '+f0(r.minimo)+' kcal',`Lo mayor entre tu basal y ${f0(CAL.MINIMO[p.sexo])} kcal. ${r.conPiso?'Se aplicó.':'No hizo falta.'}`,V+'.')}
   ${st((r.extra?6:5)+'. Macros',`Proteína: ${n2(r.gp)} g × ${n2(r.kg)} kg = ${r.p} g<br>Grasa: ${n2(r.gg)} g × ${n2(r.kg)} kg = ${r.f} g<br>Carbohidratos: (${f0(r.kcal)} − ${r.p} × 4 − ${r.f} × 9) ÷ 4 = ${r.c} g`,'Proteína: dentro de lo que recomiendan Morton RW et al., 2018, Br J Sports Med. Grasa: fuente por verificar.')}
-  </div><p class="mut">El peso es ${pfKg().n>1?`el promedio de tus ${pfKg().n} pesajes de los últimos 7 días`:'tu último pesaje'}. Si cambia más de 2 kg, te proponemos recalcular. Información general, no reemplaza a un médico o nutricionista.</p><button class="full" data-a="pfedit">Editar perfil</button></div>`}});
+  </div><p class="mut">El peso es ${pfKg().n>1?`el promedio de tus ${pfKg().n} pesajes de los últimos 7 días`:'tu último pesaje'}. Si cambia más de 2 kg, te proponemos recalcular. ${LEGAL.AVISO}</p><button class="full" data-a="pfedit">Editar perfil</button></div>`}});
 /* guarda el perfil sin tocar las metas; un peso distinto queda como pesaje de hoy */
 function pfSave(d){const p={...(perfil()||{})};for(const k of PFX){const f=PF.find(x=>x.k===k),v=String(d[k]??'').trim();p[k]=v===''?'':f.t==='num'||k==='dias'?num(v):v}
  p.pct=d.pct===''||d.pct==null?'':+d.pct;p.extra=p.extra||0;if(pfMinor(p)){p.obj='';p.grasa='';p.pct=''}
@@ -1200,7 +1238,7 @@ let iaBusy=false;
 const iaOn=()=>!!(sb&&LS.get('volt_cfg')?.ia);
 const iaPlan=()=>LS.get('volt_plan');/* propuesta sin aceptar: sobrevive a cerrar la app */
 const iaCard=()=>!iaOn()||pfMinor(perfil())?'':`<button class="item" data-a="ia"><div class="g"><b>✨ Mi plan con IA</b><div class="mut">${iaBusy?'Generando…':iaPlan()?'Tienes una propuesta por revisar':'Rutina y comidas según tu perfil'}</div></div></button>`;
-const IAERR={sesion:'Tu sesión venció. Entra de nuevo en Ajustes → Cuenta.',perfil:'Completa tu perfil y tu peso antes de generar.',menor:'El plan con IA es solo para mayores de 18 años.',sin_dias:'Tu perfil dice 0 días de entreno. Cámbialo o genera solo comidas.',
+const IAERR={permiso:'Falta tu permiso para usar la IA. Revísalo en Ajustes → Privacidad y datos.',sesion:'Tu sesión venció. Entra de nuevo en Ajustes → Cuenta.',perfil:'Completa tu perfil y tu peso antes de generar.',menor:'El plan con IA es solo para mayores de 18 años.',sin_dias:'Tu perfil dice 0 días de entreno. Cámbialo o genera solo comidas.',
  salud:'Por lo que cuentas, esto lo tiene que ver un profesional de la salud antes de seguir un plan. VOLT no genera planes para lesiones serias, embarazo, enfermedades ni trastornos alimentarios. Si no es tu caso, revisa el texto de tu perfil o del cambio que pediste.',
  sin_metas:'Define tus metas de calorías antes de generar comidas.',bajo_piso:'Tu meta está bajo tu mínimo seguro. Súbela para generar comidas.',metas_no_cuadran:'Tus macros no suman tus calorías. Revisa tus metas en Ajustes.',pocos_alimentos:'Con tus restricciones quedan muy pocos alimentos para armar un día.',
  limite:'Ya usaste tus generaciones de hoy. Mañana tendrás más.',limite_app:'VOLT llegó a su tope de planes por hoy. Prueba mañana.',invalido:'La IA no logró un plan que cumpliera las reglas. Prueba de nuevo o cambia lo que pediste.',rechazo:'La IA no pudo responder a este pedido.',ocupada:'El servicio de IA está ocupado. Prueba en unos minutos.',tiempo:'La IA tardó demasiado. Prueba de nuevo.',sin_config:'El plan con IA no está configurado.',red:'No hay conexión con el servidor. Revisa tu internet.',sync:'Tu perfil todavía no se sube a tu cuenta. Revisa tu internet y prueba de nuevo.'};
@@ -1213,13 +1251,13 @@ const iaComidas=pl=>(pl?.dieta?.comidas||[]).filter(c=>iaItems(c).length===c.ite
 const iaMac=t=>`${f0(t.k)} kcal · P ${f0(t.p)} · G ${f0(t.f)} · C ${f0(t.c)}`;
 VIEWS.ia=v=>{const pl=iaPlan(),head=`<div class="top">${back()}<div class="g"><b>Mi plan con IA</b></div></div><div class="wrap">`,err=v.err?`<div class="card" role="alert" style="border-color:#F5C451"><p style="margin:0">${esc(v.err)}</p></div>`:'';
  if(iaBusy)return head+'<div class="card"><h3>Generando tu plan…</h3><p class="mut" style="margin:6px 0 0" role="status">Puede tardar un par de minutos. Deja VOLT abierto y la pantalla encendida.</p></div></div>';
- if(!LS.get('volt_ia_ok'))return head+err+`<div class="card"><h3>Antes de empezar</h3><p>Para armar tu plan enviamos a Anthropic, la empresa de la IA Claude: tu edad, sexo, peso, estatura, objetivo, metas, experiencia, días de entreno, equipamiento, limitaciones, alergias, preferencias, presupuesto y los cambios que pidas. <b>No enviamos tu nombre ni tu correo.</b> Pueden guardar esos datos por 30 días.</p><p class="mut">El plan es información general, no una indicación médica. Los alimentos se filtran según tus alergias, pero revisa siempre las etiquetas: no podemos garantizar trazas ni marcas.</p><button class="pri full" data-a="iaok">Entiendo y acepto</button></div></div>`;
+ if(!cons()?.ia)return head+err+`<div class="card"><h3>Antes de empezar</h3><p>Para armar tu plan enviamos a Anthropic, la empresa de la IA Claude, en el extranjero: ${IADATOS}. <b>No enviamos tu nombre ni tu correo.</b> Pueden guardar esos datos por 30 días.</p><p class="mut">${LEGAL.AVISO} Los alimentos se filtran según tus alergias, pero revisa siempre las etiquetas: no podemos garantizar trazas ni marcas. Puedes retirar este permiso en Ajustes → Privacidad y datos.</p>${legalLinks()}<button class="pri full" data-a="iaok">Entiendo y acepto</button></div></div>`;
  const chk=(k,n,s)=>`<button class="item ${v.partes[k]?'on':''}" data-a="iapart" data-k="${k}" aria-pressed="${!!v.partes[k]}"><div class="g"><b>${v.partes[k]?'✓ ':''}${n}</b><div class="mut">${s}</div></div></button>`;
  if(!pl)return head+err+chk('entreno','Entreno','Rutina semanal según tus días y equipamiento')+chk('dieta','Comidas','Un día de comidas según tus metas')+`<button class="pri full" data-a="iagen" style="min-height:64px;font-size:19px;margin-top:8px" ${v.partes.entreno||v.partes.dieta?'':'disabled'}>Generar plan</button><p class="mut">Nada se guarda hasta que aceptes. Tienes un número limitado de generaciones al día, y los cambios también cuentan.</p></div>`;
  const g=goals(),ds=iaDias(pl),cs=iaComidas(pl),tot=mtot(cs.flatMap(iaItems)),av=l=>(l||[]).map(a=>`<p class="mut" style="color:#F5C451;margin:0 0 8px">⚠ ${esc(a)}</p>`).join('');
  return head+err+(pl.entreno?`<h2>Entreno</h2>${pl.entreno.error?`<div class="card"><p style="margin:0">${esc(iaErr(pl.entreno))}</p></div>`:av(pl.entreno.avisos)+ds.map(d=>`<div class="card"><h3>${esc(d.nombre)}</h3><div class="mut">${DIAS[d.dia]}</div>${d.ejercicios.map(e=>`<div style="padding:8px 0;border-top:1px solid var(--b);margin-top:8px"><b>${esc(exName(e.id))}</b><div class="mut">${e.series} × ${e.min}–${e.max} · RIR ${e.rir} · descanso ${mmss(e.descanso)}</div></div>`).join('')}</div>`).join('')+`<p class="mut">Series por semana: ${Object.entries(pl.entreno.vol||{}).map(([k,n])=>esc(k)+' '+(+n)).join(' · ')}</p>`}`:'')
   +(pl.dieta?`<h2>Comidas de un día</h2>${pl.dieta.error?`<div class="card"><p style="margin:0">${esc(iaErr(pl.dieta))}</p></div>`:av(pl.dieta.avisos)+`<div class="card"><b>${iaMac(tot)}</b><div class="mut">Tu meta: ${iaMac({k:g.k,p:g.p,f:g.f,c:g.c})}</div></div>`+cs.map(c=>{const it=iaItems(c);return `<div class="card"><h3>${esc(c.nombre)}</h3><div class="mut">${esc(c.tipo[0].toUpperCase()+c.tipo.slice(1))} · ${iaMac(mtot(it))}</div>${(c.recetas||[]).map(r=>`<div class="mut">Receta: ${esc(r.n)}</div>`).join('')}${it.map(e=>`<div style="padding:4px 0">${esc(e.n)} <span class="mut">${f0(e.g)} g</span></div>`).join('')}</div>`}).join('')+'<p class="mut">Revisa las etiquetas si tienes alergias.</p>'}`:'')
-  +(ds.length||cs.length?`<button class="pri full" data-a="iaacc" style="min-height:56px">Aceptar plan</button>`:'')
+  +`<p class="mut">${LEGAL.AVISO}</p>`+(ds.length||cs.length?`<button class="pri full" data-a="iaacc" style="min-height:56px">Aceptar plan</button>`:'')
   +`<label class="mut" style="display:block;margin-top:16px">¿Quieres cambiar algo?<textarea rows="2" maxlength="500" data-in="ia" placeholder="Ej. sin sentadilla por mi rodilla, más barato">${esc(v.draft.pedido)}</textarea></label><button class="full" data-a="iagen" style="margin-top:8px">Pedir cambios</button><button class="full ghost" data-a="iadesc" style="margin-top:8px">Descartar propuesta</button></div>`};
 async function iaGen(){const v=top_(),pl=iaPlan(),pedido=v.draft.pedido.trim();if(iaBusy)return;
  if(pl&&!pedido){v.err='Escribe qué quieres cambiar.';return render()}
@@ -1231,6 +1269,7 @@ async function iaGen(){const v=top_(),pl=iaPlan(),pedido=v.draft.pedido.trim();i
    r=await x.json().catch(()=>({error:'ia'}))}}
  catch(e){r={error:'red'}}
  iaBusy=false;if(!signed())return render();
+ if(r.error==='permiso')LS.set('volt_cons',null);
  if(r.error)v.err=iaErr(r);
  else{/* si una parte falla al pedir cambios, se conserva la propuesta anterior de esa parte */
   const n={};for(const k of partes)n[k]=r[k]?.error&&pl?.[k]&&!pl[k].error?pl[k]:r[k];
@@ -1246,7 +1285,7 @@ function iaSave(ocupar){const pl=iaPlan(),ds=iaDias(pl),cs=iaComidas(pl),rs=rout
  toast([ds.length&&ds.length+(ds.length>1?' rutinas':' rutina'),cs.length&&cs.length+(cs.length>1?' comidas guardadas':' comida guardada')].filter(Boolean).join(' y ')+' ✓')}
 Object.assign(A,{
  ia(){if(!signed()){toast('Entra a tu cuenta para usar el plan con IA');return A.acct()}if(!perfil()){toast('Primero completa tu perfil');return A.onb()}open({v:'ia',partes:{entreno:true,dieta:true},draft:{pedido:''},err:''})},
- iaok(){LS.set('volt_ia_ok',1);render()},
+ async iaok(){const v=top_();v.err='';try{await setCons(['ia'],true)}catch(e){v.err=aerr(e)}render()},
  iapart(d){const v=top_();v.partes[d.k]=!v.partes[d.k];render()},
  iagen(){iaGen()},
  iadesc(){confirmBox('¿Descartar esta propuesta?','Sí, descartar',()=>{LS.set('volt_plan',null);top_().err='';render()})},
@@ -1262,7 +1301,7 @@ document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.v
  const d=top_().draft;
  if(k==='sname')d.name=v;else if(k==='sdur')d.dur=Math.round(num(v)*60);else if(k==='cname'||k==='rname')d.name=v;else if(k==='it')d.items[+el.dataset.i][el.dataset.k]=v});
 document.addEventListener('focusin',ev=>{if(/^(k|r)$/.test(ev.target.dataset?.in))ev.target.select?.()});
-document.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.ch,v=el.value;if(!k)return;if(foodChange(el,k,v)||progChange(el,k,v)||recChange(el,k,v)||spChange(el,k,v)||pfChange(el,k,v))return;
+document.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.ch,v=el.value;if(!k)return;if(consChange(el,k)||foodChange(el,k,v)||progChange(el,k,v)||recChange(el,k,v)||spChange(el,k,v)||pfChange(el,k,v))return;
  if(k==='eq'){filt.eq=v;return drawList()}
  if(k==='comp'||k==='iso'){put('set',{...settings(),[k]:Math.max(10,Math.round(num(v)))});return}
  if(k==='rest')return setNote(el.dataset.x,{rest:Math.round(num(v))});
@@ -1290,6 +1329,7 @@ async function init(){
  if(act()){stack=[{v:'session'}];wake()}
  const m=LS.get('volt_msg');if(m){LS.set('volt_msg',null);toast(m)}
  if(!stack.length&&!own&&!LS.get('volt_onb')&&!/[#&](access_token|error_code)=/.test(location.hash)&&![...rec].some(([,r])=>!r.d))stack=[{v:'onb',step:-1,draft:pfDraft()}];
+ const lg={'#privacidad':'priv','#terminos':'ter'}[location.hash];if(lg){stack.push({v:'legal',k:lg});history.replaceState(null,'',location.pathname)}/* direcciones públicas de los textos */
  render();initCloud()}
 
 /* ---------- PWA: service worker y aviso de versión nueva ---------- */
