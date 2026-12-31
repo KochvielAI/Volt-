@@ -1,5 +1,5 @@
 /* Subir el número de VERSION en cada publicación: es lo que dispara el aviso de versión nueva. */
-const VERSION='volt-v5';
+const VERSION='volt-v6';
 /* Las imágenes van aparte para no volver a bajarlas con cada versión; subir solo si cambian img/ o th/. */
 const IMAGES='volt-img-v1';
 /* './' es index.html (algunos servidores redirigen /index.html a /, y una redirección no sirve para abrir sin internet) */

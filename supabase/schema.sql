@@ -44,9 +44,50 @@ drop trigger if exists new_user_profile on auth.users;
 create trigger new_user_profile after insert on auth.users
   for each row execute function public.new_user_profile();
 
+-- Parte 6: generaciones del plan con IA por persona y día. Solo se escribe desde take_plan()
+create table if not exists public.usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day     date not null,
+  n       int  not null default 0,
+  primary key (user_id, day)
+);
+create table if not exists public.usage_total (day date primary key, n int not null default 0);
+-- Límites: se cambian aquí o con un update en el SQL Editor (volver a correr este archivo no los pisa)
+create table if not exists public.usage_limits (
+  id       boolean primary key default true check (id),
+  per_user int not null default 3,   -- generaciones por persona al día
+  per_app  int not null default 50   -- tope diario de toda la app
+);
+insert into public.usage_limits default values on conflict do nothing;
+-- Descuenta una generación de quien llama. Devuelve las que le quedan, -1 si llegó a su límite o -2 si la app llegó al suyo
+create or replace function public.take_plan() returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  d date := (now() at time zone 'America/Santiago')::date;
+  l public.usage_limits; mine int; total int;
+begin
+  if auth.uid() is null then raise exception 'sin sesión'; end if;
+  select * into l from public.usage_limits;
+  insert into public.usage_total (day) values (d) on conflict do nothing;
+  select n into total from public.usage_total where day = d for update;  -- en fila: dos pedidos a la vez no se saltan el límite
+  select n into mine from public.usage where user_id = auth.uid() and day = d;
+  mine := coalesce(mine, 0);
+  if mine >= l.per_user then return -1; end if;
+  if total >= l.per_app then return -2; end if;
+  insert into public.usage as u (user_id, day, n) values (auth.uid(), d, 1)
+    on conflict (user_id, day) do update set n = u.n + 1;
+  update public.usage_total set n = n + 1 where day = d;
+  return l.per_user - mine - 1;
+end $$;
+
 -- RLS: cada usuario solo ve y escribe lo suyo
 alter table public.kv enable row level security;
 alter table public.profiles enable row level security;
+alter table public.usage enable row level security;
+alter table public.usage_total enable row level security;
+alter table public.usage_limits enable row level security;
+drop policy if exists "uso propio" on public.usage;
+create policy "uso propio" on public.usage for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists "kv propio" on public.kv;
 create policy "kv propio" on public.kv for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
@@ -63,9 +104,11 @@ begin
 end $$;
 
 -- Permisos: nada para visitantes sin sesión
-revoke all on public.kv, public.profiles from anon, authenticated;
+revoke all on public.kv, public.profiles, public.usage, public.usage_total, public.usage_limits from anon, authenticated;
 revoke all on sequence public.kv_seq from anon, authenticated;
 grant select, insert, update, delete on public.kv to authenticated;
 grant select, insert, update on public.profiles to authenticated;
-revoke all on function public.kv_before_write(), public.new_user_profile(), public.delete_my_account() from public, anon, authenticated;
+grant select on public.usage to authenticated;
+revoke all on function public.kv_before_write(), public.new_user_profile(), public.delete_my_account(), public.take_plan() from public, anon, authenticated;
 grant execute on function public.delete_my_account() to authenticated;
+grant execute on function public.take_plan() to authenticated;

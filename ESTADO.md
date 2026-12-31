@@ -42,9 +42,22 @@
 - **Recomposición:** −5 % todos los días. **Grasa:** 0,8 g/kg. Si no hay espacio para carbohidratos, baja la grasa hasta 0,6 y luego la proteína hasta 1,6 g/kg.
 - **Menores de 18:** sin cálculo ni objetivo; las metas a mano siguen disponibles.
 - **Registro inicial:** solo si la app está vacía; `localStorage.volt_onb` recuerda «Ahora no».
-- Experiencia, equipamiento, lesiones, alimentación y presupuesto se guardan, pero todavía no cambian nada.
+- Experiencia, equipamiento, lesiones, alimentación y presupuesto se usan solo en el plan con IA (Parte 6).
 - **Fuentes por verificar:** año de Katch-McArdle, factores de actividad, ajustes por objetivo, mínimos de calorías y de grasa.
 - **Tests:** `node --test tests/calorias.test.js` y `node tests/perfil.test.js` (este necesita playwright-core).
+
+## Parte 6: plan con IA (2026-12-31)
+- **Servidor:** `api/plan.js` (sesión → datos de la cuenta → reglas → límite → IA → validación → un reintento). Reglas puras en `lib/plan.js`. `package.json` es solo para esta función: la app sigue sin compilarse.
+- **Variables en Vercel:** `ANTHROPIC_API_KEY` (obligatoria; sin ella no aparece el botón) y `ANTHROPIC_MODEL` (opcional, por defecto `claude-opus-5-6`). Si se usa otro modelo, agregar su precio en `PRECIO` de `lib/plan.js`.
+- **Límites:** `take_plan()` en `schema.sql`, 3 por persona y 50 en toda la app por día (hora de Chile). Se cambian en la tabla `usage_limits`. Una generación que falla en la IA también cuenta; lo rechazado antes, no.
+- **El servidor lee perfil, metas y peso desde Supabase** con el token de la persona; no confía en lo que mande el teléfono.
+- **Series:** mínimo 10 para pecho, espalda, hombros, cuádriceps y femorales/glúteos; máximo 20 para todos. Con 1 día el mínimo es 4; sin al menos 2 ejercicios del grupo, 0. Si la persona pidió evitar algo, la IA puede marcar un grupo como limitado.
+- **Dieta:** la IA propone ids y gramos; `ajustar()` lleva los gramos a ±5 % de las metas. En el reintento se aceptan grasa y carbohidratos hasta ±10 %, con aviso.
+- **Alergias:** `lib/etiquetas.json` clasifica los 315 alimentos (hecho a mano, por nombre, con criterio conservador). Un alimento nuevo en `foods.json` sin etiqueta no se usa en planes. Una alergia que no se reconoce bloquea la dieta.
+- **Salud:** `SALUD` en `lib/plan.js` bloquea por palabras antes de llamar a la IA; la IA puede bloquear después. Puede bloquear de más («no tengo diabetes»).
+- **Cliente:** la propuesta vive en `localStorage.volt_plan` hasta aceptarla. Los ítems de `r_*` del plan suman `rir` y `rest` (opcionales).
+- **Costo:** una línea `plan_ia` por llamada en los logs de Vercel, con tokens y USD, sin datos de la persona.
+- **Tests:** `node --test tests/plan.test.js` y `node tests/cuenta.test.js` (IA simulada; falta probar con la API real).
 
 ## Pendiente o conocido
 - El respaldo no incluye borrados: una rutina base (`d1`–`d5`) borrada en la versión vieja reaparece al importar.

@@ -1,0 +1,1 @@
+{"name":"volt","private":true,"description":"Solo para la función /api/plan; la app no necesita compilarse","engines":{"node":">=20"},"dependencies":{"@anthropic-ai/sdk":"1.25.0","zod":"4.6.7"}}

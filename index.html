@@ -137,6 +137,8 @@ const settings=()=>({comp:120,iso:90,sound:true,gk:0,gp:0,gf:0,gc:0,tr:'18:00',w
 const notes=()=>get('notes')||{};
 const restFor=x=>notes()[x]?.rest||(EX.get(x)?.mech==='compound'?settings().comp:settings().iso);
 function setNote(x,patch){const n=clone(notes());n[x]={...n[x],...patch};put('notes',n)}
+/* descanso: el que la persona fijó para el ejercicio, el de la rutina o el general */
+const restE=e=>notes()[e.x]?.rest||e.rest||restFor(e.x);
 const it=(x,sets,min,max,w=0)=>({x,sets,min,max,w});
 const DEF=[
  {id:'d1',day:1,o:1,name:'Espalda + Bíceps',items:[it('Wide-Grip_Lat_Pulldown',4,6,10,2),it('Bent_Over_Barbell_Row',3,6,10,1),it('Seated_Cable_Rows',3,8,12),it('Straight-Arm_Pulldown',2,10,15),it('Face_Pull',3,12,15),it('Barbell_Curl',3,8,12,1),it('Incline_Dumbbell_Curl',3,10,15)]},
@@ -169,7 +171,7 @@ function shouldIncrease(x,before,skip){const e=lastEntry(x,before,skip);if(!e||!
 
 /* ---------- sesión ---------- */
 function newEntry(x,item,before){const prev=lastEntry(x,before||Date.now()+1);const comp=EX.get(x)?.mech==='compound';
- const e={x,name:exName(x),min:item?.min||(comp?6:10),max:item?.max||(comp?12:15),plan:item?.sets||3,sets:[]};if(item?.g)e.g=item.g;
+ const e={x,name:exName(x),min:item?.min||(comp?6:10),max:item?.max||(comp?12:15),plan:item?.sets||3,sets:[]};if(item?.g)e.g=item.g;if(item?.rest)e.rest=item.rest;if(item?.rir!=null)e.rir=item.rir;
  const w=item?.w||0;for(let i=0;i<w+e.plan;i++)e.sets.push({t:i<w?'w':'n',k:'',r:'',e:'',d:false});
  prefill(e,prev);return e}
 function prefill(e,prev){e.sets.forEach((s,i)=>{const p=prevFor(prev,e.sets,i);if(p){s.k=p.k;s.r=p.r}})}
@@ -248,11 +250,11 @@ const TABS={
   if(a)h+=`<div class="card" style="border-color:var(--a2)"><div class="row"><div class="g"><b>Entrenamiento en curso</b><div class="clock" data-clock></div></div><button class="pri" data-a="resume">Continuar</button></div></div>`;
   else{h+=`<div class="card"><div class="mut">Hoy</div>${today?`<h3>${esc(today.name)}</h3><p class="mut">${today.items.reduce((s,i)=>s+ +i.sets,0)} series efectivas</p><button class="pri full" style="min-height:64px;font-size:19px" data-a="startR" data-id="${esc(today.id)}">Iniciar rutina</button>`:`<h3>${d===6?'Descanso':d===0?'Cardio opcional':'Sin rutina asignada'}</h3>`}<button class="full" data-a="empty" style="margin-top:8px">Entrenamiento vacío</button></div>`}
   h+=homeCards()+`<div class="chips">${[['rut','Rutinas'],['his','Historial'],['ex','Ejercicios']].map(([k,n])=>`<button class="g ${seg===k?'on':''}" style="flex:1" data-a="seg" data-k="${k}">${n}</button>`).join('')}</div>`;
-  if(seg==='rut')h+=rs.map(r=>`<div class="card"><div class="row"><div class="g"><h3>${esc(r.name)}</h3><div class="mut">${['Sin día','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][r.day===0?7:r.day>0?r.day:0]}</div></div><button data-a="rMenu" data-id="${esc(r.id)}" aria-label="Opciones">⋯</button></div><p class="mut">${r.items.map(i=>esc(exName(i.x))).join(' · ')}</p><button class="full" data-a="startR" data-id="${esc(r.id)}">Iniciar rutina</button></div>`).join('')+`<button class="full" data-a="rNew">+ Nueva rutina</button>`;
+  if(seg==='rut')h+=iaCard()+rs.map(r=>`<div class="card"><div class="row"><div class="g"><h3>${esc(r.name)}</h3><div class="mut">${['Sin día','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][r.day===0?7:r.day>0?r.day:0]}</div></div><button data-a="rMenu" data-id="${esc(r.id)}" aria-label="Opciones">⋯</button></div><p class="mut">${r.items.map(i=>esc(exName(i.x))).join(' · ')}</p><button class="full" data-a="startR" data-id="${esc(r.id)}">Iniciar rutina</button></div>`).join('')+`<button class="full" data-a="rNew">+ Nueva rutina</button>`;
   if(seg==='his'){const ss=sessions();h+=ss.length?ss.map(s=>`<button class="item" data-a="hist" data-id="${esc(s.id)}"><div class="g"><b>${esc(s.name)}</b><div class="mut">${fdate(s.start)} · ${mmss(s.dur)} · ${setCount(s)} series · ${fmt(volume(s))} kg</div></div></button>`).join(''):'<p class="mut">Todavía no hay sesiones guardadas.</p>'}
   if(seg==='ex')h+=finder();
   return h},
- cfg(){const s=settings();return `<h1>Ajustes</h1>${acctCard()}${perfilCard()}<div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
+ cfg(){const s=settings();return `<h1>Ajustes</h1>${acctCard()}${perfilCard()}${iaCard()}<div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
   ${goalsCard(s)}${remCard(s)}<div class="card"><h3>Respaldo</h3><p class="mut">${idb?'Guardado en este teléfono'+(signed()?' y en tu cuenta':''):'Este navegador no deja guardar datos: exporta un respaldo antes de cerrar'}</p><button class="pri full" data-a="export">Exportar respaldo</button><label class="mut" style="display:block;margin-top:10px">Importar respaldo<input type="file" accept=".json,application/json" data-ch="import"></label></div>
   <div class="card"><h3>Imágenes sin internet</h3><p class="mut">Descarga las fotos de todos los ejercicios a este teléfono (unos 13 MB).</p><button class="full" data-a="dl">Descargar imágenes</button><p class="mut" id="dlp"></p></div>
   <p class="mut">Ejercicios: free-exercise-db (dominio público).</p>`}};
@@ -262,7 +264,7 @@ function setRows(s,e,i,prs,live){const prev=lastEntry(e.x,s.start,s.id);let n=0;
   return `<div class="set ${x.d?'done':''}"><button data-a="setMenu" data-i="${i}" data-j="${j}">${lab}</button><button class="prev" data-a="copy" data-i="${i}" data-j="${j}">${p?`${esc(p.k||0)} × ${esc(p.r)}`:'—'}</button><input inputmode="decimal" data-in="k" data-i="${i}" data-j="${j}" value="${esc(x.k)}" aria-label="kg"><input inputmode="numeric" data-in="r" data-i="${i}" data-j="${j}" value="${esc(x.r)}" placeholder="${esc(e.min)}-${esc(e.max)}" aria-label="repeticiones"><button data-a="rpe" data-i="${i}" data-j="${j}">${esc(x.e||'–')}</button><button class="chk" data-a="check" data-i="${i}" data-j="${j}" aria-label="Completar serie">✓</button></div>${prs.has(x)?`<div class="pr">🏆 Récord: ${prs.get(x).join(', ')}</div>`:''}`}).join('')}
 function sessionBody(s){const prs=prMap(s);
  return s.exs.map((e,i)=>{const ex=EX.get(e.x);return `<div class="card"${ssStyle(s.exs,i)}>${ssTag(s.exs,i)}<div class="row"><div class="th" data-th="${ex?.img??-1}"></div><button class="g ghost" style="text-align:left;border:0;padding:0" data-a="exo" data-x="${esc(e.x)}">${esc(exName(e.x,e.name))}</button><button data-a="exMenu" data-i="${i}" aria-label="Opciones">⋯</button></div>
-  <div class="mut" style="margin:6px 0">Objetivo ${esc(e.min)}–${esc(e.max)} reps · descanso ${mmss(restFor(e.x))} ${shouldIncrease(e.x,s.start,s.id)?'<span class="badge">⬆ Sube peso</span>':''}</div>
+  <div class="mut" style="margin:6px 0">Objetivo ${esc(e.min)}–${esc(e.max)} reps${e.rir!=null?' · RIR '+esc(e.rir):''} · descanso ${mmss(restE(e))} ${shouldIncrease(e.x,s.start,s.id)?'<span class="badge">⬆ Sube peso</span>':''}</div>
   <textarea rows="1" data-in="note" data-x="${esc(e.x)}" placeholder="Nota fija (ej. asiento en 4)">${esc(notes()[e.x]?.n)}</textarea>
   ${setRows(s,e,i,prs)}<button class="full ghost" data-a="addSet" data-i="${i}">+ Agregar serie</button></div>`}).join('')+`<button class="full" data-a="addEx">+ Agregar ejercicio</button>`}
 
@@ -319,7 +321,7 @@ const A={
  check(d){const s=cur(),e=s.exs[+d.i],x=e.sets[+d.j],live=s===act();
   if(!x.d){if(!num(x.r))return toast('Anota las repeticiones primero');x.d=true;
    if(live){const nx=e.sets[+d.j+1],mate=nx?.t==='d'?null:ssNext(s.exs,+d.i);
-    if(mate)s.rest=null;else if(nx?.t!=='d'){const [a,b]=ssRange(s.exs,+d.i),t=Math.max(...s.exs.slice(a,b+1).map(y=>restFor(y.x)));s.rest={end:Date.now()+t*1000,total:t}}
+    if(mate)s.rest=null;else if(nx?.t!=='d'){const [a,b]=ssRange(s.exs,+d.i),t=Math.max(...s.exs.slice(a,b+1).map(restE));s.rest={end:Date.now()+t*1000,total:t}}
     if(prMap(s).has(x))toast('🏆 ¡Récord personal!');else if(mate)toast('Superserie: sigue con '+exName(mate.x,mate.name));wake()}}
   else{x.d=false;if(live)s.rest=null}
   dirty();render()},
@@ -1012,7 +1014,7 @@ function claim(){if(!user||own?.uid===user.id)return;
  if(![...rec].some(([,r])=>!r.d))return wipeAndUse();
  menu('Este teléfono tiene datos que no están en ninguna cuenta',[['Subirlos a mi cuenta',adopt,'pri'],['Borrarlos y usar solo los de mi cuenta',()=>confirmBox('¿Borrar los datos de este teléfono? No se puede deshacer.','Sí, borrar',wipeAndUse),'dang']])}
 function adopt(){if(!user)return;own={uid:user.id,email:user.email||'',seq:0};LS.set('volt_sync',own);stack=stack.filter(v=>v.v!=='acct');render();sync()}
-async function wipe(){own=null;LS.set('volt_onb',null);LS.set('volt_sync',null);LS.set('volt_act',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
+async function wipe(){own=null;LS.set('volt_onb',null);LS.set('volt_sync',null);LS.set('volt_act',null);LS.set('volt_plan',null);LS.set('volt_ia_ok',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
 
 async function sync(){clearTimeout(syncT);if(!sb||!signed()||syncing)return;
  if(navigator.onLine===false)return setSync('off');
@@ -1150,7 +1152,7 @@ Object.assign(VIEWS,{
  perf(v){const d=v.draft,a=CAL.AJUSTE[d.obj],pcts={baj:[-10,-15,-20],gan:[5,8,10]}[d.obj],sg=n=>(n>0?'+':'−')+Math.abs(n)+' %';
   return `<div class="top">${back()}<div class="g"><b>Mi perfil</b></div><button class="pri" data-a="pfsave">Guardar</button></div><div class="wrap">${v.err?`<p style="color:var(--err)" role="alert">${esc(v.err)}</p>`:''}
   ${pfFields(d).map(f=>`<label class="mut" style="display:block;margin-bottom:10px">${f.n}${f.opt?' (opcional)':''}${f.o?`<select data-ch="pfc" data-k="${f.k}"><option value="">Elegir…</option>${f.o.map(o=>`<option value="${o[0]}" ${String(d[f.k])===o[0]?'selected':''}>${o[1]}${o[2]?' · '+o[2]:''}</option>`).join('')}</select>`:pfInput(f,d)}</label>${f.k==='obj'&&pcts?`<label class="mut" style="display:block;margin-bottom:10px">Ajuste sobre tu gasto<select data-ch="pfc" data-k="pct">${pcts.map(n=>`<option value="${n===a.def?'':n}" ${String(d.pct)===(n===a.def?'':String(n))?'selected':''}>${sg(n)}${n===a.def?' (recomendado)':''}</option>`).join('')}</select></label>`:''}`).join('')}
-  <p class="mut">Experiencia, equipamiento, lesiones, alimentación y presupuesto se guardan, pero todavía no cambian tus rutinas ni recetas.${signed()?' Tu perfil también se guarda en tu cuenta.':''}</p></div>`},
+  <p class="mut">Experiencia, equipamiento, lesiones, alimentación y presupuesto se usan solo en «Mi plan con IA».${signed()?' Tu perfil también se guarda en tu cuenta.':''}</p></div>`},
  calc(){const p=perfil(),r=pfCalc(),pr=recalc(),g=goals(),head=`<div class="top">${back()}<div class="g"><b>Cómo calculamos tus calorías</b></div></div><div class="wrap">`;
   if(r.menor)return head+`<div class="card"><p style="margin:0">${MENOR}</p></div></div>`;
   if(r.falta)return head+`<div class="card"><p>${p&&!pfKg()?'Falta tu peso: regístralo en Progreso o en tu perfil.':'Faltan datos en tu perfil para hacer el cálculo.'}</p><button class="pri full" data-a="${p?'pfedit':'onb'}">Completar mi perfil</button></div></div>`;
@@ -1193,8 +1195,67 @@ Object.assign(A,{
 function pfInp(el,k,v){if(k!=='pf')return false;const t=top_();t.draft[el.dataset.k]=v;if(el.dataset.k==='nac')t.minor=false;return true}
 function pfChange(el,k,v){if(k!=='pfc')return false;const d=top_().draft;d[el.dataset.k]=v;if(el.dataset.k==='obj'){d.pct='';render()}return true}
 
+/* ---------- plan con IA: /api/plan propone y valida; aquí se muestra y, solo si se acepta, se guarda como r_* y sm_* ---------- */
+let iaBusy=false;
+const iaOn=()=>!!(sb&&LS.get('volt_cfg')?.ia);
+const iaPlan=()=>LS.get('volt_plan');/* propuesta sin aceptar: sobrevive a cerrar la app */
+const iaCard=()=>!iaOn()||pfMinor(perfil())?'':`<button class="item" data-a="ia"><div class="g"><b>✨ Mi plan con IA</b><div class="mut">${iaBusy?'Generando…':iaPlan()?'Tienes una propuesta por revisar':'Rutina y comidas según tu perfil'}</div></div></button>`;
+const IAERR={sesion:'Tu sesión venció. Entra de nuevo en Ajustes → Cuenta.',perfil:'Completa tu perfil y tu peso antes de generar.',menor:'El plan con IA es solo para mayores de 18 años.',sin_dias:'Tu perfil dice 0 días de entreno. Cámbialo o genera solo comidas.',
+ salud:'Por lo que cuentas, esto lo tiene que ver un profesional de la salud antes de seguir un plan. VOLT no genera planes para lesiones serias, embarazo, enfermedades ni trastornos alimentarios. Si no es tu caso, revisa el texto de tu perfil o del cambio que pediste.',
+ sin_metas:'Define tus metas de calorías antes de generar comidas.',bajo_piso:'Tu meta está bajo tu mínimo seguro. Súbela para generar comidas.',metas_no_cuadran:'Tus macros no suman tus calorías. Revisa tus metas en Ajustes.',pocos_alimentos:'Con tus restricciones quedan muy pocos alimentos para armar un día.',
+ limite:'Ya usaste tus generaciones de hoy. Mañana tendrás más.',limite_app:'VOLT llegó a su tope de planes por hoy. Prueba mañana.',invalido:'La IA no logró un plan que cumpliera las reglas. Prueba de nuevo o cambia lo que pediste.',rechazo:'La IA no pudo responder a este pedido.',ocupada:'El servicio de IA está ocupado. Prueba en unos minutos.',tiempo:'La IA tardó demasiado. Prueba de nuevo.',sin_config:'El plan con IA no está configurado.',red:'No hay conexión con el servidor. Revisa tu internet.',sync:'Tu perfil todavía no se sube a tu cuenta. Revisa tu internet y prueba de nuevo.'};
+const iaErr=e=>e?.error==='alergia'?`No reconocemos esta alergia: ${(e.palabras||[]).join(', ')}. Escríbela con el nombre del alimento (ej. maní, leche, mariscos). Por seguridad no armamos comidas sin entenderla.`:IAERR[e?.error]||'No se pudo generar el plan. Prueba de nuevo.';
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const iaItems=c=>c.items.map(i=>{const f=FOODS.find(x=>x.id===i.id);return f&&entryOf(f,i.g)}).filter(Boolean);
+/* solo lo que existe en esta versión de la app */
+const iaDias=pl=>(pl?.entreno?.dias||[]).filter(d=>d.ejercicios.every(e=>EX.has(e.id)));
+const iaComidas=pl=>(pl?.dieta?.comidas||[]).filter(c=>iaItems(c).length===c.items.length);
+const iaMac=t=>`${f0(t.k)} kcal · P ${f0(t.p)} · G ${f0(t.f)} · C ${f0(t.c)}`;
+VIEWS.ia=v=>{const pl=iaPlan(),head=`<div class="top">${back()}<div class="g"><b>Mi plan con IA</b></div></div><div class="wrap">`,err=v.err?`<div class="card" role="alert" style="border-color:#F5C451"><p style="margin:0">${esc(v.err)}</p></div>`:'';
+ if(iaBusy)return head+'<div class="card"><h3>Generando tu plan…</h3><p class="mut" style="margin:6px 0 0" role="status">Puede tardar un par de minutos. Deja VOLT abierto y la pantalla encendida.</p></div></div>';
+ if(!LS.get('volt_ia_ok'))return head+err+`<div class="card"><h3>Antes de empezar</h3><p>Para armar tu plan enviamos a Anthropic, la empresa de la IA Claude: tu edad, sexo, peso, estatura, objetivo, metas, experiencia, días de entreno, equipamiento, limitaciones, alergias, preferencias, presupuesto y los cambios que pidas. <b>No enviamos tu nombre ni tu correo.</b> Pueden guardar esos datos por 30 días.</p><p class="mut">El plan es información general, no una indicación médica. Los alimentos se filtran según tus alergias, pero revisa siempre las etiquetas: no podemos garantizar trazas ni marcas.</p><button class="pri full" data-a="iaok">Entiendo y acepto</button></div></div>`;
+ const chk=(k,n,s)=>`<button class="item ${v.partes[k]?'on':''}" data-a="iapart" data-k="${k}" aria-pressed="${!!v.partes[k]}"><div class="g"><b>${v.partes[k]?'✓ ':''}${n}</b><div class="mut">${s}</div></div></button>`;
+ if(!pl)return head+err+chk('entreno','Entreno','Rutina semanal según tus días y equipamiento')+chk('dieta','Comidas','Un día de comidas según tus metas')+`<button class="pri full" data-a="iagen" style="min-height:64px;font-size:19px;margin-top:8px" ${v.partes.entreno||v.partes.dieta?'':'disabled'}>Generar plan</button><p class="mut">Nada se guarda hasta que aceptes. Tienes un número limitado de generaciones al día, y los cambios también cuentan.</p></div>`;
+ const g=goals(),ds=iaDias(pl),cs=iaComidas(pl),tot=mtot(cs.flatMap(iaItems)),av=l=>(l||[]).map(a=>`<p class="mut" style="color:#F5C451;margin:0 0 8px">⚠ ${esc(a)}</p>`).join('');
+ return head+err+(pl.entreno?`<h2>Entreno</h2>${pl.entreno.error?`<div class="card"><p style="margin:0">${esc(iaErr(pl.entreno))}</p></div>`:av(pl.entreno.avisos)+ds.map(d=>`<div class="card"><h3>${esc(d.nombre)}</h3><div class="mut">${DIAS[d.dia]}</div>${d.ejercicios.map(e=>`<div style="padding:8px 0;border-top:1px solid var(--b);margin-top:8px"><b>${esc(exName(e.id))}</b><div class="mut">${e.series} × ${e.min}–${e.max} · RIR ${e.rir} · descanso ${mmss(e.descanso)}</div></div>`).join('')}</div>`).join('')+`<p class="mut">Series por semana: ${Object.entries(pl.entreno.vol||{}).map(([k,n])=>esc(k)+' '+(+n)).join(' · ')}</p>`}`:'')
+  +(pl.dieta?`<h2>Comidas de un día</h2>${pl.dieta.error?`<div class="card"><p style="margin:0">${esc(iaErr(pl.dieta))}</p></div>`:av(pl.dieta.avisos)+`<div class="card"><b>${iaMac(tot)}</b><div class="mut">Tu meta: ${iaMac({k:g.k,p:g.p,f:g.f,c:g.c})}</div></div>`+cs.map(c=>{const it=iaItems(c);return `<div class="card"><h3>${esc(c.nombre)}</h3><div class="mut">${esc(c.tipo[0].toUpperCase()+c.tipo.slice(1))} · ${iaMac(mtot(it))}</div>${(c.recetas||[]).map(r=>`<div class="mut">Receta: ${esc(r.n)}</div>`).join('')}${it.map(e=>`<div style="padding:4px 0">${esc(e.n)} <span class="mut">${f0(e.g)} g</span></div>`).join('')}</div>`}).join('')+'<p class="mut">Revisa las etiquetas si tienes alergias.</p>'}`:'')
+  +(ds.length||cs.length?`<button class="pri full" data-a="iaacc" style="min-height:56px">Aceptar plan</button>`:'')
+  +`<label class="mut" style="display:block;margin-top:16px">¿Quieres cambiar algo?<textarea rows="2" maxlength="500" data-in="ia" placeholder="Ej. sin sentadilla por mi rodilla, más barato">${esc(v.draft.pedido)}</textarea></label><button class="full" data-a="iagen" style="margin-top:8px">Pedir cambios</button><button class="full ghost" data-a="iadesc" style="margin-top:8px">Descartar propuesta</button></div>`};
+async function iaGen(){const v=top_(),pl=iaPlan(),pedido=v.draft.pedido.trim();if(iaBusy)return;
+ if(pl&&!pedido){v.err='Escribe qué quieres cambiar.';return render()}
+ const partes=pl?['entreno','dieta'].filter(k=>pl[k]):['entreno','dieta'].filter(k=>v.partes[k]);
+ iaBusy=true;v.err='';render();let r;
+ try{if(pending().length)await sync();if(pending().some(([k])=>/^(perfil|set|w_)/.test(k)))r={error:'sync'};
+  else{const {data}=await sb.auth.getSession(),t=data?.session?.access_token;
+   const x=await fetch('api/plan',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({partes,pedido,previo:pl?{entreno:pl.entreno?.dias,dieta:pl.dieta?.comidas?.map(({tipo,nombre,items})=>({tipo,nombre,items}))}:{}})});
+   r=await x.json().catch(()=>({error:'ia'}))}}
+ catch(e){r={error:'red'}}
+ iaBusy=false;if(!signed())return render();
+ if(r.error)v.err=iaErr(r);
+ else{/* si una parte falla al pedir cambios, se conserva la propuesta anterior de esa parte */
+  const n={};for(const k of partes)n[k]=r[k]?.error&&pl?.[k]&&!pl[k].error?pl[k]:r[k];
+  const bad=partes.filter(k=>r[k]?.error);if(partes.every(k=>n[k].error))v.err=iaErr(n[partes[0]]);else{LS.set('volt_plan',n);v.draft.pedido=''}
+  if(!v.err&&bad.length&&pl)v.err=(bad[0]==='dieta'?'Comidas: ':'Entreno: ')+iaErr(r[bad[0]])}
+ if(top_()===v){render();$('#layer').scrollTop=0}else{render();toast(v.err?'No se pudo generar el plan':'Tu plan con IA está listo para revisar')}}
+function iaSave(ocupar){const pl=iaPlan(),ds=iaDias(pl),cs=iaComidas(pl),rs=routines(),dias=new Set(ds.map(d=>d.dia));
+ if(ocupar)rs.filter(r=>dias.has(+r.day)).forEach(r=>put('r_'+r.id,{...clone(r),day:-1}));
+ let o=Math.max(0,...rs.map(r=>r.o||0));
+ ds.slice().sort((a,b)=>(a.dia||7)-(b.dia||7)).forEach(d=>{const id=uid();put('r_'+id,{id,name:d.nombre,day:ocupar===false?-1:d.dia,o:++o,items:d.ejercicios.map(e=>({...it(e.id,e.series,e.min,e.max),rir:e.rir,rest:e.descanso}))})});
+ cs.forEach(c=>{const id=uid();put('sm_'+id,{id,name:c.nombre,items:iaItems(c).map(({i,...e})=>e)})});
+ LS.set('volt_plan',null);stack=stack.filter(x=>x.v!=='ia');render();
+ toast([ds.length&&ds.length+(ds.length>1?' rutinas':' rutina'),cs.length&&cs.length+(cs.length>1?' comidas guardadas':' comida guardada')].filter(Boolean).join(' y ')+' ✓')}
+Object.assign(A,{
+ ia(){if(!signed()){toast('Entra a tu cuenta para usar el plan con IA');return A.acct()}if(!perfil()){toast('Primero completa tu perfil');return A.onb()}open({v:'ia',partes:{entreno:true,dieta:true},draft:{pedido:''},err:''})},
+ iaok(){LS.set('volt_ia_ok',1);render()},
+ iapart(d){const v=top_();v.partes[d.k]=!v.partes[d.k];render()},
+ iagen(){iaGen()},
+ iadesc(){confirmBox('¿Descartar esta propuesta?','Sí, descartar',()=>{LS.set('volt_plan',null);top_().err='';render()})},
+ iaacc(){const dias=new Set(iaDias(iaPlan()).map(d=>d.dia));if(!routines().some(r=>dias.has(+r.day)))return iaSave();
+  menu('Ya tienes rutinas en algunos de esos días. No se borra ninguna.',[['Usar las nuevas esos días',()=>iaSave(true),'pri'],['Guardar las nuevas sin día',()=>iaSave(false)]])}});
+function iaInp(el,k,v){if(k!=='ia')return false;top_().draft.pedido=v;return true}
+
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el)A[el.dataset.a]?.(el.dataset);else if(ev.target.id==='dlg')closeDlg()});
-document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.value;if(!k)return;if(foodInput(el,k,v)||progInput(el,k,v)||recInput(el,k,v)||spInput(el,k,v)||acInput(el,k,v)||pfInp(el,k,v))return;
+document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.value;if(!k)return;if(foodInput(el,k,v)||progInput(el,k,v)||recInput(el,k,v)||spInput(el,k,v)||acInput(el,k,v)||pfInp(el,k,v)||iaInp(el,k,v))return;
  if(k==='q'){filt.q=v;return drawList()}
  if(k==='note')return setNote(el.dataset.x,{n:v});
  if(k==='k'||k==='r'){cur().exs[+el.dataset.i].sets[+el.dataset.j][k]=v.replace(',','.');return dirty()}

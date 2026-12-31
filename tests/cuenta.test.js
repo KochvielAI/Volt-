@@ -1,6 +1,6 @@
 /* Cuentas y sincronización. Corre supabase/schema.sql real en un Postgres local (pglite), con RLS;
    el servicio de Auth y la API REST son una imitación mínima. Desde la raíz:
-     npm i --no-save --no-package-lock playwright-core @electric-sql/pglite
+     npm i --no-save --no-package-lock playwright-core @electric-sql/pglite @anthropic-ai/sdk zod
      node tests/cuenta.test.js */
 const {chromium}=require('playwright-core'),{PGlite}=require('@electric-sql/pglite'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),{randomUUID}=require('crypto');
 const ROOT=path.join(__dirname,'..'),MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -23,12 +23,25 @@ async function api(q,url,body){const p=url.pathname,fail=(s,c)=>[s,{code:s,error
  if(p==='/auth/v1/logout')return [204,null];
  try{
   if(p==='/rest/v1/rpc/delete_my_account'){await as(uid,'select public.delete_my_account()');USERS.delete(me.email);return [204,null]}
+  if(p==='/rest/v1/rpc/take_plan')return [200,(await as(uid,'select public.take_plan() n'))[0].n];
+  if(p==='/rest/v1/kv'&&url.searchParams.has('key')){const k=url.searchParams.get('key');return [200,k.startsWith('in.')?await as(uid,'select key,value from public.kv where key=any($1)',[k.slice(4,-1).split(',')]):await as(uid,'select key,value from public.kv where key like $1 and value is not null order by key desc limit 30',[k.slice(5).replace('*','%')])]}
   if(p==='/rest/v1/kv'&&q.method==='GET')return [200,await as(uid,'select key,value,updated_at,seq from public.kv where seq>$1 order by seq limit $2',[url.searchParams.get('seq').replace('gt.',''),url.searchParams.get('limit')])];
   if(p==='/rest/v1/kv')return [201,await as(uid,`insert into public.kv(user_id,key,value,updated_at) select user_id,key,nullif(value,'null'::jsonb),updated_at from jsonb_to_recordset($1::jsonb) as x(user_id uuid,key text,value jsonb,updated_at timestamptz) on conflict(user_id,key) do update set value=excluded.value,updated_at=excluded.updated_at returning key,updated_at`,[JSON.stringify(body)])];
  }catch(e){return [e.code==='42501'?403:400,{code:e.code,message:e.message}]}
  return [404,{}]}
+/* IA simulada: responde como la API de Claude. IA.modo decide qué devuelve; IA.req guarda lo que recibió */
+const IA={modo:'ok',req:[],turno:Promise.resolve()},FOODID=n=>P.foodId(n),P=require('../lib/plan.js');
+function iaResp(b){const sys=b.system[0].text,dieta=/Arma un día de comidas/.test(sys),n=IA.req.filter(x=>/Arma un día de comidas/.test(x.system[0].text)===dieta).length,E=(id,s=5)=>({id,series:s,min:8,max:12,rir:2,descanso:150});
+ let o=dieta?{estado:'ok',comidas:[['desayuno','Avena con plátano',[['Avena en hojuelas',60],['Leche descremada (Colun/Soprole)',250],['Plátano',120]]],['almuerzo','Pollo con arroz <b>',[['Pechuga de pollo cocida sin piel',180],['Arroz blanco cocido',250],['Aceite de oliva',12],['Tomate',150]]],['cena','Huevos con papa',[['Huevo entero',120],['Papa cocida',250],['Palta',60]]]].map(([tipo,nombre,a])=>({tipo,nombre,recetas:[],alimentos:a.map(([x,g])=>({id:FOODID(x),g}))}))}
+  :{estado:'ok',limitados:[],dias:[{nombre:'Cuerpo completo A',dia:1,ejercicios:['Barbell_Squat','Dumbbell_Bench_Press','Seated_Cable_Rows','Seated_Dumbbell_Press','Romanian_Deadlift'].map(x=>E(x))},{nombre:'Cuerpo completo B',dia:4,ejercicios:['Leg_Press','Incline_Dumbbell_Press','Wide-Grip_Lat_Pulldown','Side_Lateral_Raise','Lying_Leg_Curls'].map(x=>E(x))}]};
+ if(IA.modo==='malo'||IA.modo==='malo1'&&n===1)dieta?o.comidas[0].alimentos[0].id='l_inventado':o.dias[0].ejercicios[0].id='Inventado';
+ if(IA.modo==='consultar'&&!dieta)o={estado:'consultar',limitados:[],dias:[]};
+ return {id:'msg_1',type:'message',role:'assistant',model:b.model,content:[{type:'text',text:JSON.stringify(o)}],stop_reason:IA.modo==='rechazo'?'refusal':'end_turn',usage:{input_tokens:1000,output_tokens:2000,cache_creation_input_tokens:8000,cache_read_input_tokens:0}}}
+const planApi=require('../api/plan.js'),logs=[];{const l=console.log;console.log=(...a)=>/^\{"evento"/.test(a[0])?logs.push(JSON.parse(a[0])):l(...a);const e=console.error;console.error=(...a)=>/^\{"evento"/.test(a[0])?logs.push(JSON.parse(a[0])):e(...a)}
 const cfg=require('../api/config.js');let noCloud=false;
 const server=http.createServer(async(q,r)=>{const url=new URL(q.url,'http://x');
+ if(url.pathname==='/v1/messages'){let t='';for await(const c of q)t+=c;const b=JSON.parse(t);IA.req.push(b);IA.head=q.headers;if(IA.espera)await new Promise(r=>setTimeout(r,IA.espera));if(IA.modo==='caida'){r.writeHead(400,{'content-type':'application/json'});return r.end('{"type":"error","error":{"type":"invalid_request_error","message":"x"}}')}r.writeHead(200,{'content-type':'application/json'});return r.end(JSON.stringify(iaResp(b)))}
+ if(url.pathname==='/api/plan'){let t='';for await(const c of q)t+=c;r.status=c=>{r.statusCode=c;return r};r.json=o=>{r.setHeader('content-type','application/json');r.end(JSON.stringify(o))};try{q.body=JSON.parse(t)}catch(e){}return planApi(q,r)}
  if(/^\/(auth|rest)\//.test(url.pathname)){r.setHeader('access-control-allow-origin','*');r.setHeader('access-control-allow-headers','*, authorization, apikey, content-type, prefer, x-client-info, x-supabase-api-version, accept-profile, content-profile');r.setHeader('access-control-allow-methods','*');r.setHeader('access-control-expose-headers','*');if(q.method==='OPTIONS')return r.writeHead(204).end();
   let t='';for await(const c of q)t+=c;const [s,o]=await api(q,url,t?JSON.parse(t):{});r.writeHead(s,{'content-type':'application/json','x-supabase-api-version':'2024-01-01'});return r.end(o===null?undefined:JSON.stringify(o))}
  if(url.pathname==='/api/config'){r.status=c=>{r.statusCode=c;return r};r.json=o=>{r.setHeader('content-type','application/json');r.end(JSON.stringify(noCloud||q.headers.host.startsWith('127.')?{}:o))};return cfg(q,r)}
@@ -36,12 +49,13 @@ const server=http.createServer(async(q,r)=>{const url=new URL(q.url,'http://x');
  fs.readFile(f,(e,b)=>e?r.writeHead(404).end():r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}).end(b))});
 const errors=[];let browser;
 async function phone(host='localhost',hash='',onb=false){const c=await browser.newContext({viewport:{width:375,height:760},locale:'es-CL',serviceWorkers:'allow'}),p=await c.newPage();p.setDefaultTimeout(7000);if(!onb)await c.addInitScript(()=>localStorage.setItem('volt_onb','1'));
- p.on('console',m=>{if(m.type()==='error'&&!/status of 40[03]|ERR_INTERNET_DISCONNECTED/.test(m.text()))errors.push(m.text()+' '+m.location().url)});p.on('pageerror',e=>errors.push('pageerror: '+e.message));
+ p.on('console',m=>{if(m.type()==='error'&&!/status of (40[013]|42[29])|ERR_INTERNET_DISCONNECTED/.test(m.text()))errors.push(m.text()+' '+m.location().url)});p.on('pageerror',e=>errors.push('pageerror: '+e.message));
  p.tap=s=>p.locator(s).first().click();p.choose=t=>p.locator('#dlg button',{hasText:t}).first().click();p.tab=k=>p.tap(`nav [data-k="${k}"]`);
  p.fill2=async o=>{for(const k in o)await p.locator(`[data-in="ac"][data-k="${k}"]`).fill(o[k])};
  p.synced=()=>p.waitForFunction(()=>signed()&&!syncing&&syncSt==='ok'&&!pending().length);p.sync=async()=>{await p.waitForFunction(()=>!syncing);await p.evaluate(()=>sync());await p.synced()};
  p.acct=async()=>{await p.waitForFunction(()=>!!sb);await p.tab('cfg');await p.tap('[data-a="acct"]')};
  p.login=async(email,pass)=>{await p.acct();await p.fill2({email,pass});await p.tap('[data-a="acgo"]')};
+ p.perfilIA=async()=>{await p.evaluate(()=>{put('perfil',{nac:'1996-01-10',sexo:'m',cm:180,grasa:'',act:'mod',dias:2,obj:'baj',pct:'',exp:'int',equipo:'gim',les:'',dieta:'omn',alerg:'',noCome:'',pres:'nor',extra:0});put('set',{gk:2345,gp:144,gf:64,gc:298});put('w_'+hoy(),{d:hoy(),kg:80})});await p.synced()};
  p.get=k=>p.evaluate(k=>get(k),k);p.put=(k,v)=>p.evaluate(([k,v])=>put(k,v),[k,v]);
  await p.goto(`http://${host}:${port}/${hash}`);await p.waitForSelector('nav button');return p}
 const rows=async email=>(await db.query('select k.key,k.value from public.kv k join auth.users u on u.id=k.user_id where u.email=$1',[email])).rows;
@@ -110,6 +124,33 @@ const tests={
   await addUser('chao@x.cl','clave-prueba-1',true);const p=await phone();await p.login('chao@x.cl','clave-prueba-1');await p.synced();await p.put('notes',{a:1});await p.synced();await p.acct();await p.tap('[data-a="acdel"]');await p.choose('Continuar');await p.choose('Sí, borrar todo');await p.getByText('se borraron').waitFor();
   assert.equal((await db.query("select count(*)::int n from auth.users where email='chao@x.cl'")).rows[0].n,0);assert.equal((await rows('chao@x.cl')).length,0);assert.equal(await p.evaluate(()=>rec.size),0)},
 
+async 'plan con IA: permiso, vista previa, cambios y aceptar'(){IA.modo='ok';IA.req.length=0;
+  await addUser('ia@x.cl','clave-prueba-1',true);const p=await phone();await p.login('ia@x.cl','clave-prueba-1');await p.synced();await p.perfilIA();
+  await p.tab('train');await p.tap('[data-a="ia"]');await p.getByText('No enviamos tu nombre ni tu correo').waitFor();assert.equal(IA.req.length,0);await p.tap('[data-a="iaok"]');await p.tap('[data-a="iagen"]');await p.locator('[data-a="iaacc"]').waitFor();
+  const t=await p.locator('#layer').innerText();for(const x of ['Cuerpo completo A','5 × 8–12 · RIR 2 · descanso 2:30','Pollo con arroz <b>','Series por semana'])assert(t.includes(x),x+'\n'+t);assert(await p.evaluate(()=>document.querySelector('#layer').scrollWidth<=375));
+  assert.equal(await p.evaluate(()=>list('r_').length+list('sm_').length),0,'nada se guarda antes de aceptar');
+  const env=JSON.stringify(IA.req);assert(!/ia@x\.cl|1996|nac"/.test(env),'sin correo ni fecha de nacimiento');assert(IA.req.every(b=>b.model==='claude-opus-5-6'&&b.output_config.format.type==='json_schema'));
+  await p.tap('[data-a="iagen"]');await p.getByText('Escribe qué quieres cambiar').waitFor();await p.locator('[data-in="ia"]').fill('más barato');IA.req.length=0;await p.tap('[data-a="iagen"]');await p.waitForFunction(()=>!iaBusy&&!top_().draft.pedido);assert(IA.req.every(b=>/más barato/.test(b.messages[0].content)&&/plan_anterior/.test(b.messages[0].content)));
+  await p.reload();await p.waitForSelector('nav button');await p.waitForFunction(()=>signed());await p.tab('train');await p.getByText('Tienes una propuesta por revisar').waitFor();await p.tap('[data-a="ia"]');await p.tap('[data-a="iaacc"]');await p.choose('Usar las nuevas esos días');await p.synced();
+  const s=await p.evaluate(()=>({n:routines().length,lun:routines().filter(r=>+r.day===1).map(r=>r.name),it:routines().find(r=>r.name==='Cuerpo completo A').items[0],sm:list('sm_').length,k:list('sm_').reduce((a,m)=>a+mtot(m.items).k,0),g:goals().k}));
+  assert.equal(s.n,7,'las 5 anteriores siguen');assert.deepEqual(s.lun,['Cuerpo completo A']);assert.deepEqual(s.it,{x:'Barbell_Squat',sets:5,min:8,max:12,w:0,rir:2,rest:150});assert.equal(s.sm,3);assert(Math.abs(s.k/s.g-1)<=.05);
+  await p.evaluate(()=>A.startR({id:routines().find(r=>r.name==='Cuerpo completo A').id}));await p.getByText('RIR 2 · descanso 2:30').first().waitFor();
+  const c=logs.filter(l=>l.evento==='plan_ia');assert(c.length>=4&&c.every(l=>l.usd===.084),JSON.stringify(c[0]));assert(!/ia@x|barato/.test(JSON.stringify(logs)),'el log no lleva datos de la persona')},
+
+ async 'plan con IA: reintento, límite diario, salud, menores y sesión'(){
+  const u=await addUser('lim@x.cl','clave-prueba-1',true),p=await phone();await p.login('lim@x.cl','clave-prueba-1');await p.synced();await p.perfilIA();
+  const go=(b={},h)=>p.evaluate(async([b,h])=>{const t=(await sb.auth.getSession()).data.session.access_token,x=await fetch('api/plan',{method:'POST',headers:{'content-type':'application/json',authorization:h||'Bearer '+t},body:JSON.stringify({partes:['entreno'],...b})});return {s:x.status,...await x.json()}},[b,h]),used=async()=>(await db.query('select coalesce(sum(n),0)::int n from public.usage where user_id=$1',[u.id])).rows[0].n;
+  assert.equal((await go({},'Bearer a.b.c')).s,401);assert.equal((await go({},'nada')).s,401);assert.equal((await go({partes:['x']})).s,400);assert.equal((await go({pedido:'x'.repeat(501)})).s,400);
+  assert.equal((await go({pedido:'estoy embarazada'})).error,'salud');const pf=await p.get('perfil');await p.put('perfil',{...pf,nac:'2015-01-01'});await p.synced();assert.equal((await go()).error,'menor');await p.put('perfil',{...pf,alerg:'blorfo'});await p.synced();assert.deepEqual((await go({partes:['dieta']})).palabras,['blorfo']);await p.put('perfil',pf);await p.synced();
+  await p.put('set',{gk:1500,gp:144,gf:40,gc:140});await p.synced();assert.equal((await go({partes:['dieta']})).error,'bajo_piso');assert.equal(await used(),0,'lo rechazado antes de la IA no gasta generaciones');
+  IA.modo='malo1';IA.req.length=0;let r=await go();assert.equal(r.entreno.dias.length,2);assert.equal(IA.req.length,2);assert(/Inventado no está en el catálogo/.test(IA.req[1].messages[0].content));assert.equal(r.restan,2);
+  IA.modo='malo';IA.req.length=0;r=await go();assert.equal(r.entreno.error,'invalido');assert.equal(IA.req.length,2,'un solo reintento');
+  IA.modo='consultar';r=await go();assert.equal(r.error,'salud');IA.modo='ok';IA.req.length=0;r=await go();assert.equal(r.s,429);assert.equal(r.error,'limite');assert.equal(IA.req.length,0);
+  await assert.rejects(as(u.id,'update public.usage set n=0'),/permission/);await assert.rejects(as(u.id,'delete from public.usage'),/permission/);await assert.rejects(as(u.id,'update public.usage_limits set per_user=99'),/permission/);await assert.rejects(as(null,'select public.take_plan()'),/permission/);
+  const v=await addUser('tope@x.cl','x',true);await db.query('update public.usage_limits set per_app=0');assert.equal((await as(v.id,'select public.take_plan() n'))[0].n,-2);await db.query('update public.usage_limits set per_app=50');
+  await p.tab('train');await p.evaluate(()=>LS.set('volt_ia_ok',1));await p.tap('[data-a="ia"]');await p.tap('[data-a="iagen"]');await p.getByText('Tu meta está bajo tu mínimo seguro').waitFor();await p.tap('[data-a="iapart"][data-k="dieta"]');await p.tap('[data-a="iagen"]');await p.getByText('Ya usaste tus generaciones de hoy').waitFor();
+  const w=await addUser('err@x.cl','clave-prueba-1',true),q=await phone();await q.login('err@x.cl','clave-prueba-1');await q.synced();await q.perfilIA();await q.evaluate(()=>LS.set('volt_ia_ok',1));await q.tab('train');await q.tap('[data-a="ia"]');for(const [m,x] of [['rechazo','no pudo responder'],['caida','No se pudo generar']]){IA.modo=m;await q.tap('[data-a="iagen"]');await q.getByText(x).waitFor()}IA.modo='ok'},
+
  async 'sin Supabase configurado funciona en modo local; sin metas ni peso no hay valores raros'(){
   const p=await phone('127.0.0.1');await p.waitForTimeout(400);await p.tab('cfg');assert.equal(await p.locator('[data-a="acct"]').count(),0);
   for(const t of ['train','food','prog','cfg']){await p.tab(t);const x=await p.locator('#view').innerText();assert(!/NaN|Infinity|undefined|2\.350|recomposici/i.test(x),t+': '+x.slice(0,300))}
@@ -118,11 +159,11 @@ const tests={
   await p.evaluate(()=>{stack=[];render()});await p.tab('cfg');await p.locator('[data-ch="gk"]').fill('1800');await p.locator('[data-ch="gk"]').blur();await p.tab('food');assert.match(await p.locator('#view').innerText(),/de 1\.800 kcal/)},
 
  async 'api/config.js nunca entrega una llave de servidor'(){const run=k=>{const o={};const env={...process.env};process.env.SUPABASE_URL='u';process.env.SUPABASE_ANON_KEY=k;const ce=console.error;console.error=()=>{};cfg({},{setHeader(){},status(c){o.c=c;return this},json(b){o.b=b}});console.error=ce;process.env.SUPABASE_URL=env.SUPABASE_URL;process.env.SUPABASE_ANON_KEY=env.SUPABASE_ANON_KEY;return o};
-  assert.equal(run('sb_secret_abc').c,500);assert.equal(run('a.'+b64({role:'service_role'})+'.c').c,500);assert.deepEqual(run('sb_publishable_abc').b,{url:'u',key:'sb_publishable_abc'})}
+  assert.equal(run('sb_secret_abc').c,500);assert.equal(run('a.'+b64({role:'service_role'})+'.c').c,500);assert.deepEqual(run('sb_publishable_abc').b,{url:'u',key:'sb_publishable_abc',ia:true})}
 };
 (async()=>{await db.exec(`create role anon;create role authenticated;create schema auth;grant usage on schema auth,public to anon,authenticated;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
  const sql=fs.readFileSync(path.join(ROOT,'supabase/schema.sql'),'utf8');await db.exec(sql);await db.exec(sql);
- await new Promise(r=>server.listen(0,r));port=server.address().port;process.env.SUPABASE_URL='http://localhost:'+port;process.env.SUPABASE_ANON_KEY='a.'+b64({role:'anon'})+'.c';
+ await new Promise(r=>server.listen(0,r));port=server.address().port;process.env.SUPABASE_URL='http://localhost:'+port;process.env.SUPABASE_ANON_KEY='a.'+b64({role:'anon'})+'.c';process.env.ANTHROPIC_API_KEY='prueba';process.env.ANTHROPIC_BASE_URL='http://localhost:'+port;delete process.env.ANTHROPIC_MODEL;
  browser=await chromium.launch({channel:'chrome'});let bad=0;const q=Object.entries(tests).filter(([n])=>!process.argv[2]||n.includes(process.argv[2]));
- await Promise.all([0,1,2,3].map(async()=>{while(q.length){const [n,f]=q.shift();try{await f();console.log('OK    '+n)}catch(e){bad++;console.log('FALLA '+n+'\n'+e.stack.split('\n').slice(0,9).join('\n'))}}}));
+ await Promise.all([0,1,2,3].map(async()=>{while(q.length){const [n,f]=q.shift();try{if(/plan con IA/.test(n)){const a=IA.turno;let libre;IA.turno=new Promise(r=>libre=r);await a;logs.length=0;try{await f()}finally{libre()}}else await f();console.log('OK    '+n)}catch(e){bad++;console.log('FALLA '+n+'\n'+e.stack.split('\n').slice(0,9).join('\n'))}}}));
  console.log('Errores de consola: '+errors.length);[...new Set(errors)].forEach(e=>console.log('  '+e));await browser.close();server.close();process.exit(bad||errors.length?1:0)})();

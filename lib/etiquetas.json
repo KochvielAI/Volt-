@@ -1,0 +1,1150 @@
+{
+"Marraqueta": [
+"gluten"
+],
+"Hallulla": [
+"carne",
+"gluten"
+],
+"Pan amasado": [
+"carne",
+"gluten"
+],
+"Pan de molde blanco": [
+"gluten",
+"lacteos",
+"soya"
+],
+"Pan de molde integral": [
+"gluten",
+"lacteos",
+"soya"
+],
+"Pan pita": [
+"gluten"
+],
+"Pan de hamburguesa": [
+"gluten",
+"lacteos",
+"soya"
+],
+"Pan de completo": [
+"gluten",
+"lacteos",
+"soya"
+],
+"Tortilla de rescoldo": [
+"carne",
+"gluten"
+],
+"Tortilla de trigo": [
+"gluten"
+],
+"Tortilla de maíz": [],
+"Sopaipilla": [
+"carne",
+"gluten"
+],
+"Galleta de soda": [
+"gluten",
+"soya"
+],
+"Galleta tipo Triton": [
+"gluten",
+"lacteos",
+"preparado",
+"soya"
+],
+"Galleta María": [
+"gluten",
+"lacteos",
+"soya"
+],
+"Galletas de arroz": [],
+"Barra de cereal": [
+"frutos_secos",
+"gluten",
+"lacteos",
+"mani",
+"preparado",
+"soya"
+],
+"Cereal de maíz (corn flakes)": [
+"gluten"
+],
+"Cereal azucarado": [
+"frutos_secos",
+"gluten",
+"lacteos",
+"mani",
+"preparado",
+"soya"
+],
+"Granola": [
+"frutos_secos",
+"gluten",
+"lacteos",
+"mani",
+"miel",
+"preparado",
+"soya"
+],
+"Avena en hojuelas": [
+"gluten"
+],
+"Arroz blanco cocido": [],
+"Arroz blanco crudo": [],
+"Arroz integral cocido": [],
+"Arroz graneado (con aceite)": [],
+"Fideos cocidos": [
+"gluten"
+],
+"Fideos crudos": [
+"gluten"
+],
+"Quinoa cocida": [],
+"Quinoa cruda": [],
+"Cuscús cocido": [
+"gluten"
+],
+"Harina de trigo": [
+"gluten"
+],
+"Papa cocida": [],
+"Papa cruda": [],
+"Puré de papas": [
+"lacteos"
+],
+"Papas fritas": [],
+"Camote cocido": [],
+"Choclo cocido": [],
+"Humita": [
+"lacteos",
+"preparado"
+],
+"Palomitas de maíz (sin mantequilla)": [],
+"Lentejas cocidas": [
+"legumbre"
+],
+"Porotos negros cocidos": [
+"legumbre"
+],
+"Porotos blancos cocidos": [
+"legumbre"
+],
+"Garbanzos cocidos": [
+"legumbre"
+],
+"Porotos verdes cocidos": [
+"legumbre"
+],
+"Arvejas cocidas": [
+"legumbre"
+],
+"Habas cocidas": [
+"legumbre"
+],
+"Tofu": [
+"legumbre",
+"soya"
+],
+"Proteína de soya texturizada": [
+"legumbre",
+"soya"
+],
+"Pechuga de pollo cocida sin piel": [
+"ave",
+"carne"
+],
+"Pechuga de pollo cruda": [
+"ave",
+"carne"
+],
+"Trutro de pollo cocido sin piel": [
+"ave",
+"carne"
+],
+"Pollo asado con piel": [
+"ave",
+"carne"
+],
+"Carne molida de vacuno cocida": [
+"carne",
+"vacuno"
+],
+"Carne molida de vacuno cruda": [
+"carne",
+"vacuno"
+],
+"Posta negra cocida": [
+"carne",
+"vacuno"
+],
+"Lomo liso cocido": [
+"carne",
+"vacuno"
+],
+"Filete de vacuno cocido": [
+"carne",
+"vacuno"
+],
+"Asado de tira cocido": [
+"carne",
+"vacuno"
+],
+"Hamburguesa de vacuno casera cocida": [
+"carne",
+"gluten",
+"huevo",
+"preparado",
+"vacuno"
+],
+"Lomo de cerdo cocido": [
+"carne",
+"cerdo"
+],
+"Costillar de cerdo cocido": [
+"carne",
+"cerdo"
+],
+"Tocino cocido": [
+"carne",
+"cerdo"
+],
+"Jamón de pavo": [
+"ave",
+"carne",
+"lacteos",
+"preparado",
+"soya"
+],
+"Jamón cocido de cerdo": [
+"carne",
+"cerdo",
+"lacteos",
+"preparado",
+"soya"
+],
+"Pechuga de pavo cocida": [
+"ave",
+"carne"
+],
+"Salchicha vienesa": [
+"carne",
+"cerdo",
+"gluten",
+"lacteos",
+"preparado",
+"soya"
+],
+"Longaniza": [
+"carne",
+"cerdo",
+"preparado",
+"soya"
+],
+"Chorizo": [
+"carne",
+"cerdo",
+"lacteos",
+"preparado",
+"soya"
+],
+"Atún en agua (lata)": [
+"pescado",
+"soya"
+],
+"Atún en aceite (lata)": [
+"pescado",
+"soya"
+],
+"Jurel en conserva": [
+"pescado"
+],
+"Sardinas en lata": [
+"pescado"
+],
+"Salmón cocido": [
+"pescado"
+],
+"Salmón crudo": [
+"pescado"
+],
+"Merluza cocida": [
+"pescado"
+],
+"Camarones cocidos": [
+"mariscos"
+],
+"Choritos cocidos": [
+"mariscos"
+],
+"Huevo entero": [
+"huevo"
+],
+"Clara de huevo": [
+"huevo"
+],
+"Yema de huevo": [
+"huevo"
+],
+"Huevo frito": [
+"huevo"
+],
+"Huevo revuelto": [
+"huevo",
+"lacteos"
+],
+"Leche entera (Colun/Soprole)": [
+"lacteos"
+],
+"Leche semidescremada (Colun/Soprole)": [
+"lacteos"
+],
+"Leche descremada (Colun/Soprole)": [
+"lacteos"
+],
+"Leche sin lactosa semidescremada": [
+"lacteos"
+],
+"Leche en polvo entera": [
+"lacteos"
+],
+"Yogur natural sin azúcar": [
+"lacteos"
+],
+"Yogur griego natural": [
+"lacteos"
+],
+"Yogur griego 0% grasa": [
+"lacteos"
+],
+"Yogur batido sabor fruta (Soprole/Colun)": [
+"lacteos",
+"preparado"
+],
+"Yogur light": [
+"lacteos"
+],
+"Skyr / yogur alto en proteína": [
+"lacteos"
+],
+"Quesillo": [
+"lacteos"
+],
+"Queso cottage": [
+"lacteos"
+],
+"Queso gauda": [
+"lacteos"
+],
+"Queso chanco": [
+"lacteos"
+],
+"Queso mozzarella": [
+"lacteos"
+],
+"Queso cheddar": [
+"lacteos"
+],
+"Queso parmesano": [
+"lacteos"
+],
+"Queso crema": [
+"lacteos"
+],
+"Mantequilla": [
+"lacteos"
+],
+"Margarina": [
+"lacteos",
+"soya"
+],
+"Crema de leche": [
+"lacteos"
+],
+"Manjar": [
+"lacteos"
+],
+"Leche condensada": [
+"lacteos"
+],
+"Helado de crema": [
+"frutos_secos",
+"huevo",
+"lacteos",
+"mani",
+"preparado",
+"soya"
+],
+"Leche de almendras sin azúcar": [
+"frutos_secos"
+],
+"Leche de soya sin azúcar": [
+"legumbre",
+"soya"
+],
+"Leche de avena": [],
+"Manzana": [
+"fruta"
+],
+"Plátano": [
+"fruta"
+],
+"Naranja": [
+"citrico",
+"fruta"
+],
+"Mandarina": [
+"citrico",
+"fruta"
+],
+"Limón": [
+"citrico",
+"fruta"
+],
+"Pomelo": [
+"citrico",
+"fruta"
+],
+"Pera": [
+"fruta"
+],
+"Durazno": [
+"fruta"
+],
+"Damasco": [
+"fruta"
+],
+"Ciruela": [
+"fruta"
+],
+"Uvas": [
+"fruta"
+],
+"Frutillas": [
+"fruta"
+],
+"Arándanos": [
+"fruta"
+],
+"Frambuesas": [
+"fruta"
+],
+"Cerezas": [
+"fruta"
+],
+"Sandía": [
+"fruta"
+],
+"Melón": [
+"fruta"
+],
+"Piña": [
+"fruta"
+],
+"Kiwi": [
+"fruta"
+],
+"Mango": [
+"fruta"
+],
+"Palta": [
+"fruta"
+],
+"Higos": [
+"fruta"
+],
+"Chirimoya": [
+"fruta"
+],
+"Papaya": [
+"fruta"
+],
+"Granada": [
+"fruta"
+],
+"Pasas": [
+"fruta"
+],
+"Dátiles": [
+"fruta"
+],
+"Ciruela seca": [
+"fruta"
+],
+"Orejones de damasco": [
+"fruta"
+],
+"Tomate": [],
+"Lechuga": [],
+"Cebolla": [],
+"Zanahoria": [],
+"Pepino": [],
+"Brócoli cocido": [],
+"Brócoli crudo": [],
+"Coliflor cocida": [],
+"Zapallo italiano": [],
+"Zapallo camote cocido": [],
+"Espinaca cruda": [],
+"Espinaca cocida": [],
+"Acelga cocida": [],
+"Betarraga cocida": [],
+"Pimentón rojo": [],
+"Pimentón verde": [],
+"Ajo": [],
+"Apio": [],
+"Repollo": [],
+"Espárragos": [],
+"Champiñones": [],
+"Berenjena": [],
+"Alcachofa cocida": [],
+"Rúcula": [],
+"Aceitunas": [],
+"Ensalada chilena (con aceite)": [
+"preparado"
+],
+"Ensalada de lechuga y tomate (sin aliño)": [
+"preparado"
+],
+"Aceite de oliva": [],
+"Aceite vegetal": [
+"soya"
+],
+"Almendras": [
+"frutos_secos"
+],
+"Nueces": [
+"frutos_secos"
+],
+"Maní tostado": [
+"frutos_secos",
+"legumbre",
+"mani"
+],
+"Mantequilla de maní": [
+"frutos_secos",
+"legumbre",
+"mani"
+],
+"Pistachos": [
+"frutos_secos"
+],
+"Castañas de cajú": [
+"frutos_secos",
+"mani"
+],
+"Avellanas": [
+"frutos_secos"
+],
+"Mix de frutos secos": [
+"frutos_secos",
+"mani",
+"preparado"
+],
+"Semillas de chía": [],
+"Linaza": [],
+"Semillas de zapallo": [],
+"Semillas de maravilla": [],
+"Azúcar": [],
+"Miel": [
+"miel"
+],
+"Mermelada": [
+"preparado"
+],
+"Chocolate de leche": [
+"frutos_secos",
+"lacteos",
+"mani",
+"soya"
+],
+"Chocolate amargo 70%": [
+"frutos_secos",
+"lacteos",
+"mani",
+"soya"
+],
+"Crema de avellanas con cacao": [
+"frutos_secos",
+"lacteos",
+"preparado",
+"soya"
+],
+"Cacao en polvo (sin azúcar)": [],
+"Chocolate en polvo para leche": [
+"lacteos",
+"soya"
+],
+"Bebida cola": [],
+"Bebida cola zero": [],
+"Jugo de naranja": [
+"citrico",
+"fruta"
+],
+"Néctar de fruta": [
+"fruta",
+"preparado"
+],
+"Cerveza": [
+"gluten",
+"no_plan"
+],
+"Vino tinto": [
+"no_plan"
+],
+"Pisco": [
+"no_plan"
+],
+"Proteína whey en polvo": [
+"lacteos",
+"soya"
+],
+"Barra proteica": [
+"frutos_secos",
+"lacteos",
+"mani",
+"preparado",
+"soya"
+],
+"Mayonesa": [
+"huevo",
+"mostaza",
+"preparado"
+],
+"Mayonesa light": [
+"huevo",
+"mostaza",
+"preparado"
+],
+"Ketchup": [
+"preparado"
+],
+"Mostaza": [
+"mostaza",
+"preparado"
+],
+"Salsa de soya": [
+"gluten",
+"preparado",
+"soya"
+],
+"Puré de tomate": [],
+"Salsa de tomate (envasada)": [
+"preparado"
+],
+"Pebre": [
+"preparado"
+],
+"Cazuela de vacuno": [
+"carne",
+"gluten",
+"preparado",
+"vacuno"
+],
+"Cazuela de pollo": [
+"ave",
+"carne",
+"gluten",
+"preparado"
+],
+"Pastel de choclo": [
+"carne",
+"huevo",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Porotos granados": [
+"legumbre",
+"preparado"
+],
+"Lentejas guisadas": [
+"carne",
+"cerdo",
+"legumbre",
+"preparado"
+],
+"Charquicán": [
+"carne",
+"preparado",
+"vacuno"
+],
+"Carbonada": [
+"carne",
+"gluten",
+"preparado",
+"vacuno"
+],
+"Tallarines con salsa de tomate": [
+"gluten",
+"lacteos",
+"preparado"
+],
+"Tallarines con salsa boloñesa": [
+"carne",
+"gluten",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Pastel de papas": [
+"carne",
+"huevo",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Milanesa de vacuno": [
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Milanesa de pollo": [
+"ave",
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Empanada de pino (horneada)": [
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Empanada de queso (frita)": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Completo italiano": [
+"carne",
+"cerdo",
+"gluten",
+"huevo",
+"lacteos",
+"mostaza",
+"preparado",
+"soya"
+],
+"Churrasco con palta": [
+"carne",
+"gluten",
+"lacteos",
+"preparado",
+"soya",
+"vacuno"
+],
+"Barros Luco": [
+"carne",
+"gluten",
+"lacteos",
+"preparado",
+"soya",
+"vacuno"
+],
+"Sándwich de jamón y queso": [
+"carne",
+"cerdo",
+"gluten",
+"lacteos",
+"preparado",
+"soya"
+],
+"Pizza de queso": [
+"gluten",
+"lacteos",
+"preparado"
+],
+"Hamburguesa con queso (comida rápida)": [
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"mostaza",
+"preparado",
+"sesamo",
+"soya",
+"vacuno"
+],
+"Sushi roll (promedio)": [
+"gluten",
+"huevo",
+"lacteos",
+"mariscos",
+"pescado",
+"preparado",
+"sesamo",
+"soya"
+],
+"Pan de centeno": [
+"gluten"
+],
+"Pan frica": [
+"gluten",
+"lacteos",
+"soya"
+],
+"Pan de queso": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Queque casero": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Kuchen de frutas": [
+"fruta",
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Torta de milhojas con manjar": [
+"frutos_secos",
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Berlín con crema pastelera": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Alfajor": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado",
+"soya"
+],
+"Churro relleno con manjar": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Cuchufli": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Mote cocido": [
+"gluten"
+],
+"Mote con huesillo": [
+"fruta",
+"gluten",
+"preparado"
+],
+"Ñoquis de papa cocidos": [
+"gluten",
+"huevo",
+"preparado"
+],
+"Ravioles de carne cocidos": [
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Lasaña de carne": [
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado",
+"vacuno"
+],
+"Pollo al horno con papas": [
+"ave",
+"carne",
+"preparado"
+],
+"Arroz con pollo": [
+"ave",
+"carne",
+"preparado"
+],
+"Arroz con leche": [
+"lacteos",
+"preparado"
+],
+"Leche asada": [
+"huevo",
+"lacteos",
+"preparado"
+],
+"Flan de vainilla": [
+"huevo",
+"lacteos",
+"preparado"
+],
+"Gelatina con azúcar": [
+"carne"
+],
+"Gelatina sin azúcar": [
+"carne"
+],
+"Compota de manzana": [
+"fruta",
+"preparado"
+],
+"Duraznos en conserva": [
+"fruta"
+],
+"Mix de berries congelados": [
+"fruta",
+"preparado"
+],
+"Sandwich de pollo con mayo": [
+"ave",
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"mostaza",
+"preparado",
+"soya"
+],
+"Empanada napolitana": [
+"carne",
+"cerdo",
+"gluten",
+"lacteos",
+"preparado"
+],
+"Pollo frito": [
+"ave",
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Nuggets de pollo": [
+"ave",
+"carne",
+"gluten",
+"huevo",
+"lacteos",
+"preparado",
+"soya"
+],
+"Papas rústicas al horno": [],
+"Camote al horno": [],
+"Verduras salteadas": [
+"gluten",
+"preparado",
+"soya"
+],
+"Ensalada de palta y tomate": [
+"preparado"
+],
+"Ensalada de repollo": [
+"preparado"
+],
+"Sopa de verduras": [
+"preparado"
+],
+"Crema de zapallo": [
+"lacteos",
+"preparado"
+],
+"Caldo de pollo": [
+"ave",
+"carne",
+"preparado"
+],
+"Gazpacho": [
+"gluten",
+"preparado"
+],
+"Pan con palta (1/2 marraqueta)": [
+"gluten",
+"preparado"
+],
+"Tostada con mantequilla y mermelada": [
+"gluten",
+"lacteos"
+],
+"Avena cocida con leche": [
+"gluten",
+"lacteos"
+],
+"Pancakes": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Panqueque con manjar": [
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Galleta de avena": [
+"frutos_secos",
+"gluten",
+"huevo",
+"lacteos",
+"miel",
+"preparado"
+],
+"Cecinas (salame)": [
+"carne",
+"cerdo",
+"lacteos",
+"preparado",
+"soya"
+],
+"Paté de hígado": [
+"carne",
+"cerdo",
+"gluten",
+"huevo",
+"lacteos",
+"preparado"
+],
+"Pavo molido cocido": [
+"ave",
+"carne"
+],
+"Carne de cordero cocida": [
+"carne"
+],
+"Conejo cocido": [
+"carne"
+],
+"Reineta cocida": [
+"pescado"
+],
+"Congrio cocido": [
+"pescado"
+],
+"Pulpo cocido": [
+"mariscos"
+],
+"Machas": [
+"mariscos"
+],
+"Ostiones": [
+"mariscos"
+],
+"Calamar cocido": [
+"mariscos"
+],
+"Tempeh": [
+"gluten",
+"legumbre",
+"soya"
+],
+"Seitán": [
+"gluten",
+"soya"
+],
+"Edamame cocido": [
+"legumbre",
+"soya"
+],
+"Hummus": [
+"legumbre",
+"preparado",
+"sesamo"
+],
+"Lentejas rojas cocidas": [
+"legumbre"
+],
+"Ají verde": [],
+"Cilantro fresco": [],
+"Perejil fresco": [],
+"Jengibre": [],
+"Cúrcuma": [],
+"Granadas (jugo)": [
+"fruta"
+],
+"Jugo de manzana": [
+"fruta"
+],
+"Bebida isotónica": [],
+"Bebida energética": [
+"no_plan"
+],
+"Té con azúcar": [],
+"Café con leche": [
+"lacteos"
+],
+"Café negro": [],
+"Té sin azúcar": [],
+"Agua de coco": [
+"fruta"
+],
+"Creatina monohidrato": [
+"no_plan"
+],
+"Colágeno hidrolizado": [
+"carne",
+"no_plan",
+"pescado"
+],
+"Caseína en polvo": [
+"lacteos"
+],
+"Gainer (ganador de peso)": [
+"gluten",
+"lacteos",
+"no_plan",
+"preparado",
+"soya"
+],
+"Aceite de coco": [],
+"Palta (guacamole)": [
+"preparado"
+],
+"Pan de pita integral": [
+"gluten"
+],
+"Cebollín": [],
+"Queso de cabra": [
+"lacteos"
+],
+"Ricotta": [
+"lacteos"
+],
+"Leche chocolatada": [
+"lacteos",
+"preparado",
+"soya"
+],
+"Postre de leche (tipo Danette)": [
+"lacteos",
+"preparado"
+],
+"Helado de agua (palito)": [],
+"Papas fritas de bolsa": [
+"preparado"
+],
+"Ramitas (snack de maíz)": [
+"gluten",
+"lacteos",
+"preparado"
+]
+}
