@@ -16,7 +16,15 @@
 - Orden de búsqueda: propios y base local → Open Food Facts → crear a mano. Si faltan kcal o algún macro, se abre «Crear alimento» con lo que se sepa.
 - Clave nueva `pend` = `{c:[{code,t}]}`: códigos leídos sin internet. Solo existe si hay pendientes. Los respaldos antiguos se importan igual, pero el artefacto viejo rechaza un respaldo que tenga `pend`.
 
+## Parte 3: entrenamiento (2026-12-31)
+- **Superseries:** ejercicios contiguos con el mismo campo opcional `g`, en sesiones (`exs`) y rutinas (`items`). El descanso parte al completar la vuelta y usa el mayor de los descansos del grupo.
+- **Esfuerzo:** se guarda RPE en `e`, como siempre; el menú muestra además RIR = 10 − RPE.
+- **Wake Lock:** `wake()` lo pide y `render()` lo suelta cuando no hay `act` (terminar, descartar o importar).
+- **Notificación de descanso:** local, sin push, con `ntf` dentro de `set`; apagada por defecto y solo con la app oculta. En iPhone bloqueado el JS se congela y puede no salir.
+- **Test:** `npm i --no-save --no-package-lock playwright-core && node tests/sesion.test.js` (usa Chrome).
+
 ## Pendiente o conocido
 - El respaldo no incluye borrados: una rutina base (`d1`–`d5`) borrada en la versión vieja reaparece al importar.
 - Open Food Facts necesita internet. El lector funciona sin internet una vez guardado en el caché.
-- Sin probar en iPhone real: hoja de compartir, `.ics`, cámara y barra de estado.
+- 7 de los 880 ejercicios no tienen imagen en `ex.json` (ya venían así).
+- Sin probar en iPhone real: Wake Lock, notificación, sonido en silencio, hoja de compartir, `.ics`, cámara y barra de estado.

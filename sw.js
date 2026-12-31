@@ -1,5 +1,5 @@
 /* Subir el número de VERSION en cada publicación: es lo que dispara el aviso de versión nueva. */
-const VERSION='volt-v2';
+const VERSION='volt-v3';
 /* Las imágenes van aparte para no volver a bajarlas con cada versión; subir solo si cambian img/ o th/. */
 const IMAGES='volt-img-v1';
 /* './' es index.html (algunos servidores redirigen /index.html a /, y una redirección no sirve para abrir sin internet) */
@@ -27,3 +27,5 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
  if(e.request.mode==='navigate'){if(p===ROOT||p===ROOT+'index.html')e.respondWith(cacheFirst('./',VERSION));return}
  if(p.startsWith(ROOT+'img/')||p.startsWith(ROOT+'th/'))return e.respondWith(cacheFirst(e.request,IMAGES,true));
  e.respondWith(cacheFirst(e.request,VERSION))});
+/* tocar la notificación de descanso vuelve a VOLT */
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))});
