@@ -35,8 +35,8 @@ const server=http.createServer(async(q,r)=>{const url=new URL(q.url,'http://x');
  const f=path.join(ROOT,decodeURIComponent(url.pathname).replace(/\/$/,'/index.html'));if(!f.startsWith(ROOT))return r.writeHead(403).end();
  fs.readFile(f,(e,b)=>e?r.writeHead(404).end():r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}).end(b))});
 const errors=[];let browser;
-async function phone(host='localhost',hash=''){const c=await browser.newContext({viewport:{width:375,height:760},locale:'es-CL',serviceWorkers:'allow'}),p=await c.newPage();p.setDefaultTimeout(7000);
- p.on('console',m=>{if(m.type()==='error'&&!/status of 40[03]|ERR_INTERNET_DISCONNECTED/.test(m.text()))errors.push(m.text())});p.on('pageerror',e=>errors.push('pageerror: '+e.message));
+async function phone(host='localhost',hash='',onb=false){const c=await browser.newContext({viewport:{width:375,height:760},locale:'es-CL',serviceWorkers:'allow'}),p=await c.newPage();p.setDefaultTimeout(7000);if(!onb)await c.addInitScript(()=>localStorage.setItem('volt_onb','1'));
+ p.on('console',m=>{if(m.type()==='error'&&!/status of 40[03]|ERR_INTERNET_DISCONNECTED/.test(m.text()))errors.push(m.text()+' '+m.location().url)});p.on('pageerror',e=>errors.push('pageerror: '+e.message));
  p.tap=s=>p.locator(s).first().click();p.choose=t=>p.locator('#dlg button',{hasText:t}).first().click();p.tab=k=>p.tap(`nav [data-k="${k}"]`);
  p.fill2=async o=>{for(const k in o)await p.locator(`[data-in="ac"][data-k="${k}"]`).fill(o[k])};
  p.synced=()=>p.waitForFunction(()=>signed()&&!syncing&&syncSt==='ok'&&!pending().length);p.sync=async()=>{await p.waitForFunction(()=>!syncing);await p.evaluate(()=>sync());await p.synced()};
@@ -101,6 +101,11 @@ const tests={
   const m=await phone('localhost',h('magiclink'));await m.synced();const r=await phone('localhost',h('recovery'));await r.getByText('Nueva contraseña').waitFor();await r.fill2({pass:'clave-nueva-10'});await r.tap('[data-a="acgo"]');await r.synced();
   const e=await phone('localhost','#error=access_denied&error_code=otp_expired');await e.getByText('El enlace venció').waitFor()},
 
+ async 'el perfil viaja con la cuenta y el registro inicial se cierra solo'(){
+  await addUser('perf@x.cl','clave-prueba-1',true);const p=await phone();await p.login('perf@x.cl','clave-prueba-1');await p.synced();await p.put('perfil',{nac:'1990-01-01',sexo:'m',cm:180,grasa:'',act:'mod',obj:'baj',pct:'',extra:0});await p.synced();
+  const q=await phone('localhost','',true);await q.getByText('Bienvenido a VOLT').waitFor();await q.tap('#layer [data-a="acct"]');await q.fill2({email:'perf@x.cl',pass:'clave-prueba-1'});await q.tap('[data-a="acgo"]');await q.synced();await q.waitForFunction(()=>!stack.length);assert.equal((await q.get('perfil')).cm,180);
+  const n=await phone('localhost','',true);await addUser('nuevo@x.cl','clave-prueba-1',true);await n.tap('#layer [data-a="acct"]');await n.fill2({email:'nuevo@x.cl',pass:'clave-prueba-1'});await n.tap('[data-a="acgo"]');await n.synced();await n.getByText('Bienvenido a VOLT').waitFor()},
+
  async 'borrar mi cuenta elimina la nube y el teléfono'(){
   await addUser('chao@x.cl','clave-prueba-1',true);const p=await phone();await p.login('chao@x.cl','clave-prueba-1');await p.synced();await p.put('notes',{a:1});await p.synced();await p.acct();await p.tap('[data-a="acdel"]');await p.choose('Continuar');await p.choose('Sí, borrar todo');await p.getByText('se borraron').waitFor();
   assert.equal((await db.query("select count(*)::int n from auth.users where email='chao@x.cl'")).rows[0].n,0);assert.equal((await rows('chao@x.cl')).length,0);assert.equal(await p.evaluate(()=>rec.size),0)},
@@ -108,7 +113,7 @@ const tests={
  async 'sin Supabase configurado funciona en modo local; sin metas ni peso no hay valores raros'(){
   const p=await phone('127.0.0.1');await p.waitForTimeout(400);await p.tab('cfg');assert.equal(await p.locator('[data-a="acct"]').count(),0);
   for(const t of ['train','food','prog','cfg']){await p.tab(t);const x=await p.locator('#view').innerText();assert(!/NaN|Infinity|undefined|2\.350|recomposici/i.test(x),t+': '+x.slice(0,300))}
-  await p.tab('food');await p.getByText('Definir mis metas diarias').waitFor();await p.tab('train');await p.tap('[data-a="empty"]');await p.tap('[data-a="sppanel"]');const x=await p.locator('#layer').innerText();assert(/falta tu peso/.test(x)&&!/79|NaN/.test(x));
+  await p.tab('food');await p.getByText('Calcular mis metas diarias').waitFor();await p.tab('train');await p.tap('[data-a="empty"]');await p.tap('[data-a="sppanel"]');const x=await p.locator('#layer').innerText();assert(/falta tu peso/.test(x)&&!/79|NaN/.test(x));
   await p.evaluate(()=>{stack=[{v:'sphome'}];sps.seg='rev';render()});assert(!/NaN|recomposici/i.test(await p.locator('#layer').innerText()));
   await p.evaluate(()=>{stack=[];render()});await p.tab('cfg');await p.locator('[data-ch="gk"]').fill('1800');await p.locator('[data-ch="gk"]').blur();await p.tab('food');assert.match(await p.locator('#view').innerText(),/de 1\.800 kcal/)},
 

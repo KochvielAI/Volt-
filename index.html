@@ -75,6 +75,7 @@ button:disabled{opacity:.5}.ring{display:block;margin:0 auto}
 <div id="dlg"></div>
 <div id="toast"></div>
 <button id="upd" data-a="upd">Hay una versión nueva, toca para actualizar</button>
+<script src="calorias.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -251,7 +252,7 @@ const TABS={
   if(seg==='his'){const ss=sessions();h+=ss.length?ss.map(s=>`<button class="item" data-a="hist" data-id="${esc(s.id)}"><div class="g"><b>${esc(s.name)}</b><div class="mut">${fdate(s.start)} · ${mmss(s.dur)} · ${setCount(s)} series · ${fmt(volume(s))} kg</div></div></button>`).join(''):'<p class="mut">Todavía no hay sesiones guardadas.</p>'}
   if(seg==='ex')h+=finder();
   return h},
- cfg(){const s=settings();return `<h1>Ajustes</h1>${acctCard()}<div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
+ cfg(){const s=settings();return `<h1>Ajustes</h1>${acctCard()}${perfilCard()}<div class="card"><h3>Descanso por defecto (segundos)</h3><div class="row" style="margin-top:8px"><label class="g mut">Compuestos<input inputmode="numeric" data-ch="comp" value="${esc(s.comp)}"></label><label class="g mut">Aislamiento<input inputmode="numeric" data-ch="iso" value="${esc(s.iso)}"></label></div><button class="full" data-a="sound" style="margin-top:8px">Sonido: ${s.sound?'activado':'desactivado'}</button><button class="full" data-a="test" style="margin-top:8px">Probar sonido</button>${!canNotif()?'<p class="mut" style="margin:8px 0 0">Este navegador no permite notificaciones (en iPhone, solo con VOLT agregada a la pantalla de inicio).</p>':`<button class="full" data-a="notif" style="margin-top:8px">Notificación de descanso: ${s.ntf&&Notification.permission==='granted'?'activada':'desactivada'}</button><p class="mut" style="margin:6px 0 0">Sale solo si VOLT no está a la vista. En iPhone, con la pantalla bloqueada, puede no llegar.</p>`}</div>
   ${goalsCard(s)}${remCard(s)}<div class="card"><h3>Respaldo</h3><p class="mut">${idb?'Guardado en este teléfono'+(signed()?' y en tu cuenta':''):'Este navegador no deja guardar datos: exporta un respaldo antes de cerrar'}</p><button class="pri full" data-a="export">Exportar respaldo</button><label class="mut" style="display:block;margin-top:10px">Importar respaldo<input type="file" accept=".json,application/json" data-ch="import"></label></div>
   <div class="card"><h3>Imágenes sin internet</h3><p class="mut">Descarga las fotos de todos los ejercicios a este teléfono (unos 13 MB).</p><button class="full" data-a="dl">Descargar imágenes</button><p class="mut" id="dlp"></p></div>
   <p class="mut">Ejercicios: free-exercise-db (dominio público).</p>`}};
@@ -523,7 +524,7 @@ TABS.food=function(){const r=dayRec(fday),t=tot(r),g=goals(),over=g.k>0&&t.k>g.k
  return `<h1>Comida</h1>
  <div class="row" style="margin-bottom:10px"><button data-a="fday" data-n="-1" aria-label="Día anterior">‹</button><label class="g" style="position:relative;text-align:center;font-weight:700;padding:12px 0">${dayLabel(fday)}<input type="date" data-ch="fdate" value="${fday}" aria-label="Elegir fecha" style="position:absolute;inset:0;opacity:0;min-height:0"></label><button data-a="fday" data-n="1" aria-label="Día siguiente">›</button></div>
  <button class="full" data-a="recipes" style="margin-bottom:10px">📖 Recetas altas en proteína (${RECS.length})</button><div class="card"><svg class="ring" viewBox="0 0 150 150" width="190" height="190" role="img" aria-label="Calorías consumidas"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#1E2228" stroke-width="12"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${over?'#FF5A5F':'#39FF88'}" stroke-opacity="${pc>0?1:0}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 75 75)" style="filter:drop-shadow(0 0 5px ${over?'rgba(255,90,95,.5)':'rgba(57,255,136,.5)'})"/><text x="75" y="72" text-anchor="middle" fill="#E8EAED" font-size="28" font-weight="700">${f0(t.k)}</text><text x="75" y="92" text-anchor="middle" fill="#8A929C" font-size="12">${g.k?`de ${f0(g.k)} kcal`:'kcal'}</text></svg>
- ${g.k?`<p style="text-align:center;margin:4px 0 0;color:${over?'var(--err)':'var(--a)'}">${over?'Te pasaste por '+f0(t.k-g.k):'Te quedan '+f0(g.k-t.k)} kcal</p>`:'<button class="full" data-a="tab" data-k="cfg" style="margin-top:10px">Definir mis metas diarias</button>'}
+ ${g.k?`<p style="text-align:center;margin:4px 0 0;color:${over?'var(--err)':'var(--a)'}">${over?'Te pasaste por '+f0(t.k-g.k):'Te quedan '+f0(g.k-t.k)} kcal</p>`:pfBtn()}
  ${bar('Proteína',t.p,g.p,true)}${bar('Grasa',t.f,g.f)}${bar('Carbohidratos',t.c,g.c)}</div>`
  +MEALS.map(([m,n,ic])=>{const l=mealOf(r,m),mt=mtot(l);return `<div class="card"><div class="row"><h3 class="g">${ic} ${n}</h3><span class="mut">${f0(mt.k)} kcal</span><button data-a="fmenu" data-m="${m}" aria-label="Opciones de ${n}">⋯</button></div>${l.map((e,i)=>`<button class="mrow" data-a="fedit" data-m="${m}" data-i="${i}"><div class="g"><b>${esc(e.n)}</b><div class="mut">${f1(e.g)} g · P ${f0(e.g*e.p/100)} · G ${f0(e.g*e.f/100)} · C ${f0(e.g*e.c/100)}</div></div><b>${f0(e.g*e.k/100)}</b></button>`).join('')}<button class="full ${l.length?'ghost':'pri'}" data-a="fadd" data-m="${m}" style="margin-top:8px">+ Agregar alimento</button></div>`}).join('')
  +`<p class="mut">Valores aproximados. Las metas se cambian en Ajustes.</p>`};
@@ -623,14 +624,16 @@ const sgn=n=>(n>0?'+':n<0?'−':'')+f1(Math.abs(n));
 const shortDate=d=>fromYmd(d).toLocaleDateString('es-CL',{day:'numeric',month:'short'});
 
 /* ajuste semanal de calorías (solo sugiere; lo aplica el usuario) */
-function suggest(){const wk=monday(ymd(Date.now())),adj=get('adj')||{};
+function suggest(){const rc=recalc();if(rc)return rc;
+ if(pfMinor(perfil()))return {info:'La revisión semanal de calorías es solo para mayores de 18 años.'};
+ const wk=monday(ymd(Date.now())),adj=get('adj')||{};
  if(adj.w===wk)return {done:adj.r==='a'?'Aceptaste el ajuste de esta semana.':'Rechazaste el ajuste de esta semana.'};
  const g=i=>wkAvg(addDays(wk,-7*i),2),A1=g(1),A2=g(2),A3=g(3),lc=adj.chg||'',s=settings();
- if(!s.gk)return {info:'Define tu meta de calorías en Ajustes para recibir la revisión semanal.'};
+ if(!s.gk)return {info:'Completa tu perfil o define tu meta de calorías en Ajustes para recibir la revisión semanal.'};
  if(!A1||!A2)return {info:'Para la revisión semanal necesito al menos 2 pesajes en cada una de las 2 últimas semanas.'};
- const mk=(type,msg,dk)=>({type,msg,wk,k0:s.gk,k1:s.gk+dk,c0:s.gc,c1:s.gc?Math.max(0,s.gc+Math.sign(dk)*38):0});
+ const fl=pfFloor(),mk=(type,msg,dk)=>({type,msg,wk,k0:s.gk,k1:s.gk+dk,c0:s.gc,c1:s.gc?Math.max(0,s.gc+Math.sign(dk)*Math.round(Math.abs(dk)/4)):0});
  if(addDays(wk,-14)>lc&&A2.avg-A1.avg>0.5)return mk('up',`Bajaste ${f1(A2.avg-A1.avg)} kg en una semana (de ${f1(A2.avg)} a ${f1(A1.avg)} kg), más de 0,5 kg. Sugerencia: subir 150 kcal, desde carbos.`,150);
- if(A3&&addDays(wk,-21)>lc&&A2.avg-A1.avg<0.1&&A3.avg-A2.avg<0.1)return mk('down',`Llevas 2 semanas sin bajar (${f1(A3.avg)} → ${f1(A2.avg)} → ${f1(A1.avg)} kg). Sugerencia: bajar 150 kcal, desde carbos.`,-150);
+ if(A3&&addDays(wk,-21)>lc&&A2.avg-A1.avg<0.1&&A3.avg-A2.avg<0.1)return perfil()&&perfil().obj!=='baj'?{info:'Tu peso está estable estas semanas. Tu objetivo no es bajar, así que no sugerimos recortar calorías.'}:s.gk<=fl?{info:`Llevas 2 semanas sin bajar, pero ya estás en tu mínimo seguro (${f0(fl)} kcal): no sugerimos bajar más.`}:mk('down',`Llevas 2 semanas sin bajar (${f1(A3.avg)} → ${f1(A2.avg)} → ${f1(A1.avg)} kg). Sugerencia: bajar ${Math.min(150,s.gk-fl)} kcal, desde carbos.`,-Math.min(150,s.gk-fl));
  return {info:`Sin ajustes esta semana: la semana pasada ${sgn(A1.avg-A2.avg)} kg frente a la anterior.`}}
 
 /* estadísticas de entrenamiento */
@@ -649,6 +652,7 @@ function lineChart(series,{h=190}={}){const W=330,H=h,all=series.flatMap(s=>s.pt
  +series[0].pts.map(p=>`<rect x="${X(p[0])-7}" y="0" width="14" height="${H}" fill="transparent" data-a="point" data-t="${esc(p[2])}"/>`).join('')+'</svg>'}
 
 function sgCard(sg){if(!sg)return '';
+ if(sg.type==='calc')return `<div class="card" style="border-color:var(--a2);box-shadow:0 0 18px rgba(57,255,136,.15)"><h3>🎯 Metas nuevas por revisar</h3><p>${esc(sg.why)}</p><p class="mut">Calorías ${goals().k?f0(goals().k)+' → ':''}<b class="neon">${f0(sg.r.kcal)}</b> kcal. No se aplica nada hasta que aceptes.</p><div class="row"><button class="pri g" data-a="pfcalc">Ver cálculo</button><button class="g" data-a="calcrej">Rechazar</button></div></div>`;
  if(sg.type)return `<div class="card" style="border-color:var(--a2);box-shadow:0 0 18px rgba(57,255,136,.15)"><h3>⚖️ Revisión semanal</h3><p>${esc(sg.msg)}</p><p class="mut">Calorías ${f0(sg.k0)} → <b class="neon">${f0(sg.k1)}</b> kcal${sg.c0?` · carbos ${f0(sg.c0)} → <b class="neon">${f0(sg.c1)}</b> g`:''} (proteína y grasa igual). No se aplica nada hasta que aceptes.</p><div class="row"><button class="pri g" data-a="sgacc">Aceptar</button><button class="g" data-a="sgrej">Rechazar</button></div></div>`;
  return `<p class="mut">${esc(sg.info||sg.done)}</p>`}
 
@@ -694,7 +698,7 @@ TABS.prog=function(){const today=ymd(Date.now());if(!ps.dt)ps.d=today;if(!ps.bdt
 
 /* inicio (Entrenar) */
 function homeCards(){const g=goals(),t=tot(dayRec(ymd(Date.now()))),lw=wList().slice(-1)[0],sg=suggest();
- return (sg.type?`<button class="item" data-a="tab" data-k="prog" style="border-color:var(--a2)"><div class="g"><b>⚖️ Tienes un ajuste de calorías pendiente</b><div class="mut">Míralo en Progreso y acéptalo o recházalo.</div></div></button>`:'')
+ return (sg.type?`<button class="item" data-a="tab" data-k="prog" style="border-color:var(--a2)"><div class="g"><b>${sg.type==='calc'?'🎯 Tienes metas nuevas por revisar':'⚖️ Tienes un ajuste de calorías pendiente'}</b><div class="mut">Míralo en Progreso y acéptalo o recházalo.</div></div></button>`:'')
  +`<div class="row" style="margin-bottom:12px"><button class="g card" data-a="tab" data-k="food" style="text-align:left;margin:0;font-weight:400"><span class="mut">Calorías hoy</span><div><b class="neon" style="font-size:24px">${f0(t.k)}</b> <span class="mut">${g.k?'/ '+f0(g.k)+' ':''}kcal</span></div><span class="mut">Proteína ${f0(t.p)}${g.p?' / '+f0(g.p):''} g</span></button><button class="g card" data-a="tab" data-k="prog" style="text-align:left;margin:0;font-weight:400"><span class="mut">Último peso</span><div><b class="neon" style="font-size:24px">${lw?f1(lw.kg):'—'}</b> <span class="mut">${lw?'kg':''}</span></div><span class="mut">${lw?dayLabel(lw.d):'Registra el primero'}</span></button></div>`}
 
 /* recordatorios (.ics) */
@@ -720,8 +724,8 @@ Object.assign(A,{
  wmenu(d){const w=get('w_'+d.d);if(!w)return;menu(dayLabel(w.d)+' · '+f1(w.kg)+' kg',[['Editar',()=>{ps.kg=String(w.kg).replace('.',',');ps.d=w.d;ps.dt=true;render();scrollTo(0,0)}],['Borrar',()=>confirmBox('¿Borrar este pesaje?','Sí, borrar',()=>{del('w_'+w.d);render()}),'dang']])},
  wrange(d){ps.range=+d.n;render()},
  pwk(d){ps.wo=Math.max(0,ps.wo+ +d.n);render()},
- sgacc(){const sg=suggest();if(!sg?.type)return;put('set',{...settings(),gk:sg.k1,gc:sg.c1});put('adj',{w:sg.wk,r:'a',chg:sg.wk});render();toast('Metas actualizadas: '+f0(sg.k1)+' kcal')},
- sgrej(){const sg=suggest();if(!sg?.type)return;put('adj',{...(get('adj')||{}),w:sg.wk,r:'r'});render();toast('Ajuste rechazado')},
+ sgacc(){const sg=suggest();if(!sg?.type||sg.type==='calc')return;if(perfil())put('perfil',{...perfil(),extra:(perfil().extra||0)+sg.k1-sg.k0});put('set',{...settings(),gk:sg.k1,gc:sg.c1});put('adj',{w:sg.wk,r:'a',chg:sg.wk});render();toast('Metas actualizadas: '+f0(sg.k1)+' kcal')},
+ sgrej(){const sg=suggest();if(!sg?.type||sg.type==='calc')return;put('adj',{...(get('adj')||{}),w:sg.wk,r:'r'});render();toast('Ajuste rechazado')},
  bsave(){const o=clone(get('bm_'+ps.bd)||{d:ps.bd});let n=0;for(const k of Object.keys(BM)){const v=num(ps.bv[k]);if(String(ps.bv[k]).trim()!==''){if(v<5||v>300)return toast(BM[k]+': escribe un valor entre 5 y 300 cm');o[k]=Math.round(v*10)/10;n++}}
   if(!n)return toast('Llena al menos una medida');put('bm_'+ps.bd,o);ps.bv={w:'',a:'',c:''};ps.bdt=false;render();toast('Medidas guardadas')},
  bmet(d){ps.bm=d.k;render()},
@@ -996,19 +1000,19 @@ async function initCloud(){let c=LS.get('volt_cfg');if(c)cloudCfg();else c=await
  if(/error_code=/.test(location.hash)){toast('El enlace venció o ya se usó. Pide uno nuevo.');history.replaceState(null,'',location.pathname)}
  recovering=/type=recovery/.test(location.hash);
  sb=supabase.createClient(c.url,c.key,{auth:{storageKey:'volt_auth',flowType:'implicit',detectSessionInUrl:true}});
- sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onAuth(ev,s),0)})}
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onAuth(ev,s),0)});if(top_()?.v==='onb'&&top_().step<0)render()}
 function onAuth(ev,s){const prev=user?.id;user=s?.user||null;
  if(ev==='PASSWORD_RECOVERY'){recovering=true;stack=[{v:'acct',draft:{mode:'pass',email:user?.email||'',pass:'',code:'',msg:''}}];return render()}
  if(user&&!recovering){if(own?.uid===user.id)sync();else if(prev!==user.id)claim()}
  if(ev!=='TOKEN_REFRESHED'&&(tab==='cfg'&&!top_()||top_()?.v==='acct'&&!recovering))render()}
 /* primera vez que esta cuenta usa este teléfono */
 function claim(){if(!user||own?.uid===user.id)return;
- const wipeAndUse=async()=>{await wipe();adopt()};
+ const wipeAndUse=async()=>{const seen=!own&&LS.get('volt_onb');await wipe();if(seen)LS.set('volt_onb',1);adopt()};
  if(own){const n=pending().length;return n?menu(`Este teléfono tiene ${n} cambio${n>1?'s':''} sin subir de otra cuenta${own.email?' ('+own.email+')':''}`,[['Borrarlos y usar esta cuenta',wipeAndUse,'dang']]):wipeAndUse()}
  if(![...rec].some(([,r])=>!r.d))return wipeAndUse();
  menu('Este teléfono tiene datos que no están en ninguna cuenta',[['Subirlos a mi cuenta',adopt,'pri'],['Borrarlos y usar solo los de mi cuenta',()=>confirmBox('¿Borrar los datos de este teléfono? No se puede deshacer.','Sí, borrar',wipeAndUse),'dang']])}
 function adopt(){if(!user)return;own={uid:user.id,email:user.email||'',seq:0};LS.set('volt_sync',own);stack=stack.filter(v=>v.v!=='acct');render();sync()}
-async function wipe(){own=null;LS.set('volt_sync',null);LS.set('volt_act',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
+async function wipe(){own=null;LS.set('volt_onb',null);LS.set('volt_sync',null);LS.set('volt_act',null);rec.clear();actCache=null;stack=[];await idbOp('kv','readwrite',s=>s.clear())}
 
 async function sync(){clearTimeout(syncT);if(!sb||!signed()||syncing)return;
  if(navigator.onLine===false)return setSync('off');
@@ -1034,8 +1038,10 @@ async function sync(){clearTimeout(syncT);if(!sb||!signed()||syncing)return;
   setSync('ok')}
  catch(e){setSync(navigator.onLine===false?'off':'err');again=30000}
  finally{syncing=false}
- if(ch){if(!act())stack=stack.filter(v=>v.v!=='session');
+ if(ch){const o=stack.findIndex(v=>v.v==='onb');if(o>=0&&(perfil()||stack[o].step<0)){stack.splice(o,1);LS.set('volt_onb',1);render()}/* la cuenta ya tenía datos */
+  if(!act())stack=stack.filter(v=>v.v!=='session');
   if(!dlgOpen()&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&!(top_()?.draft||top_()?.v==='scan'))render()}
+ if(syncSt==='ok'&&!stack.length&&!dlgOpen()&&!LS.get('volt_onb')&&![...rec].some(([,r])=>!r.d))open({v:'onb',step:-1,draft:pfDraft()});/* cuenta nueva y vacía: registro inicial */
  if(again||pending().length)schedSync(again||1200)}
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>sync());
@@ -1086,23 +1092,124 @@ Object.assign(A,{
 async function leave(msg){if(signed())await wipe();try{await sb.auth.signOut({scope:'local'})}catch(e){}LS.set('volt_auth',null);LS.set('volt_msg',msg||'Sesión cerrada');location.reload()}
 function acInput(el,k,v){if(k==='ac'){top_().draft[el.dataset.k]=v;return true}return false}
 
+/* ---------- perfil y metas calculadas (fórmulas en calorias.js) ----------
+   perfil = {nac,sexo,cm,grasa,act,dias,obj,pct,exp,equipo,les,dieta,alerg,noCome,pres,
+             extra: ajustes semanales aceptados (kcal), calc:{sig,kg}: último cálculo aceptado, rej:{sig,kg}: último rechazado} */
+const PF=[
+ {k:'nac',n:'Fecha de nacimiento',h:'VOLT calcula metas de calorías solo para mayores de 18 años.',t:'date'},
+ {k:'sexo',n:'Sexo',h:'Lo usa la fórmula del metabolismo.',o:[['m','Masculino'],['f','Femenino']]},
+ {k:'cm',n:'Estatura (cm)',t:'num',ph:'Ej. 170'},
+ {k:'kg',n:'Peso (kg)',h:'Queda como tu primer pesaje en Progreso.',t:'num',ph:'Ej. 70'},
+ {k:'grasa',n:'% de grasa corporal',h:'Si lo conoces por una medición, el cálculo es más preciso. Si no, sáltalo.',t:'num',ph:'Ej. 20',opt:1,ad:1},
+ {k:'act',n:'Actividad diaria',h:'Piensa en tu semana completa, con los entrenamientos incluidos.',o:[['sed','Sedentario','Sentado casi todo el día y sin ejercicio'],['lig','Ligero','Oficina y ejercicio 1 a 3 veces por semana'],['mod','Moderado','Ejercicio 3 a 5 veces por semana'],['alt','Alto','Ejercicio intenso 6 a 7 veces por semana'],['muy','Muy alto','Trabajo físico pesado y además entrenas']]},
+ {k:'dias',n:'Días de entreno por semana',h:'Ya están considerados en tu nivel de actividad: no se suman dos veces.',o:[0,1,2,3,4,5,6,7].map(n=>[String(n),String(n)])},
+ {k:'obj',n:'Objetivo',ad:1,o:[['baj','Bajar grasa'],['man','Mantener'],['gan','Ganar músculo'],['rec','Recomposición','Bajar grasa y ganar músculo a la vez, más lento']]},
+ {k:'exp',n:'Experiencia entrenando',o:[['pri','Principiante','Menos de 1 año'],['int','Intermedio','1 a 3 años'],['ava','Avanzado','Más de 3 años']]},
+ {k:'equipo',n:'Equipamiento',o:[['gim','Gimnasio completo'],['man','Mancuernas en casa'],['sin','Sin equipo']]},
+ {k:'les',n:'Lesiones o limitaciones',h:'Opcional.',t:'text',ph:'Ej. dolor de hombro derecho',opt:1},
+ {k:'dieta',n:'Alimentación',o:[['omn','Omnívoro'],['veg','Vegetariano'],['vgn','Vegano']]},
+ {k:'alerg',n:'Alergias alimentarias',h:'Opcional.',t:'text',ph:'Ej. maní, mariscos',opt:1},
+ {k:'noCome',n:'Alimentos que no comes',h:'Opcional.',t:'text',ph:'Ej. hígado, betarraga',opt:1},
+ {k:'pres',n:'Presupuesto para comida',o:[['baj','Bajo'],['nor','Normal'],['alt','Alto']]}];
+const PFX=PF.map(f=>f.k).filter(k=>k!=='kg');
+const perfil=()=>get('perfil');
+const hoy=()=>ymd(Date.now());
+const pfAge=p=>p?.nac?CAL.edad(p.nac,hoy()):null;
+const pfMinor=p=>{const e=pfAge(p);return e!=null&&e<18};
+const pfFields=d=>PF.filter(f=>!(f.ad&&d.nac&&!pfErr(PF[0],d)&&pfMinor(d)));
+function pfErr(f,d){const v=String(d[f.k]??'').trim();if(!v)return f.opt?'':'Falta este dato';
+ if(f.k==='nac'){if(!/^\d{4}-\d\d-\d\d$/.test(v)||v>hoy())return 'Revisa la fecha';const e=CAL.edad(v,hoy());return CAL.enRango('edad',e)?'':'Revisa la fecha'}
+ if(f.t==='num'&&!CAL.enRango(f.k,num(v))){const r=CAL.RANGO[f.k];return `Escribe un número entre ${r[0]} y ${r[1]}`}return ''}
+/* peso para calcular: promedio de los últimos 7 días o, si no hay, el último pesaje */
+function pfKg(){const l=wList(),r=l.filter(x=>x.d>addDays(hoy(),-7)&&x.d<=hoy());return r.length?{kg:mean(r.map(x=>x.kg)),n:r.length}:l.length?{kg:l[l.length-1].kg,n:0}:null}
+const pfSig=p=>[p.nac,p.sexo,p.cm,p.grasa,p.act,p.obj,p.pct].join('|');
+const pfCalc=()=>CAL.calcular(perfil(),pfKg()?.kg,hoy());
+/* propuesta de metas nuevas, o null. Nunca se aplica sola */
+function recalc(){const p=perfil();if(!p)return null;const w=pfKg(),r=pfCalc();if(r.falta||r.menor)return null;
+ const sig=pfSig(p),far=x=>w.n>1&&Math.abs(w.kg-x.kg)>2;if(p.rej?.sig===sig&&!far(p.rej))return null;
+ const why=!p.calc?'Tu perfil está listo: ya puedes calcular tus metas.':p.calc.sig!==sig?'Editaste tu perfil.':far(p.calc)?`Tu peso promedio cambió de ${f1(p.calc.kg)} a ${f1(w.kg)} kg.`:'';
+ return why?{type:'calc',why,r}:null}
+/* mínimo de calorías que puede proponer la revisión semanal */
+const pfFloor=()=>{const r=pfCalc();return r.minimo||CAL.MINIMO.f};
+const EST='Es una estimación con error de ±10 %. Se ajusta sola con tu peso real.';
+const MENOR='VOLT no calcula calorías para menores de 18 años: en esta etapa el cuerpo sigue creciendo y las metas debe verlas un profesional de la salud. Puedes registrar tus entrenamientos y comidas con normalidad.';
+const pfBtn=()=>{const p=perfil();return `<button class="full" data-a="${p&&!pfMinor(p)?'pfcalc':p?'pfedit':'onb'}" style="margin-top:10px">${p&&!pfMinor(p)?'Ver mis metas calculadas':p?'Ver mi perfil':'Calcular mis metas diarias'}</button>`};
+const perfilCard=()=>{const p=perfil(),r=recalc();return `<div class="card"><h3>Perfil</h3>${!p?'<p class="mut">Responde unas preguntas y calculamos tus calorías y macros.</p><button class="pri full" data-a="onb">Completar mi perfil</button>':`<p class="mut">${pfMinor(p)?MENOR:r?esc(r.why)+' Tienes metas nuevas por revisar.':esc([pfAge(p)+' años',p.cm&&f1(num(p.cm))+' cm',PF.find(f=>f.k==='obj').o.find(o=>o[0]===p.obj)?.[1]].filter(Boolean).join(' · '))}</p><button class="full" data-a="pfedit">Editar perfil</button>${pfMinor(p)?'':`<button class="${r?'pri ':''}full" data-a="pfcalc" style="margin-top:8px">Cómo calculamos tus calorías</button>`}`}</div>`};
+const onbCard=()=>perfil()||LS.get('volt_onb')?'':`<button class="item" data-a="onb" style="border-color:var(--a2)"><div class="g"><b>🎯 Completa tu perfil</b><div class="mut">Calculamos tus calorías y macros. Toma 2 minutos.</div></div></button>`;
+{const _h=homeCards;homeCards=()=>onbCard()+_h()}
+const pfInput=(f,d)=>{const v=esc(d[f.k]??'');return f.t==='text'?`<textarea rows="2" data-in="pf" data-k="${f.k}" placeholder="${f.ph}" maxlength="500" aria-label="${f.n}">${v}</textarea>`:`<input ${f.t==='date'?`type="date" max="${hoy()}"`:`inputmode="decimal" placeholder="${f.ph}"`} data-in="pf" data-k="${f.k}" value="${v}" aria-label="${f.n}">`};
+function pfDraft(){const p=perfil()||{},d={};for(const f of PF)d[f.k]=p[f.k]==null?'':String(p[f.k]).replace('.',f.t==='num'?',':'.');const w=wList().slice(-1)[0];d.kg0=d.kg=w?String(w.kg).replace('.',','):'';d.pct=p.pct==null?'':String(p.pct);return d}
+Object.assign(VIEWS,{
+ onb(v){const d=v.draft;
+  if(v.step<0)return `<div class="wrap" style="padding-top:calc(48px + env(safe-area-inset-top))"><h1>Bienvenido a VOLT <span class="neon">⚡</span></h1><p>Unas preguntas cortas para calcular tus calorías y macros. Puedes cambiar todo después en Ajustes.</p><button class="pri full" data-a="onbnext" style="min-height:64px;font-size:19px">Empezar</button>${sb&&!user?'<button class="full" data-a="acct" style="margin-top:8px">Ya tengo cuenta</button>':''}<button class="full ghost" data-a="onbx" style="margin-top:8px">Ahora no</button></div>`;
+  const L=pfFields(d),f=L[v.step],val=String(d[f.k]??'');
+  return `<div class="top"><button data-a="onbprev" aria-label="Atrás">‹</button><div class="g"><div class="mbar" style="margin:0"><i style="width:${(v.step+1)/L.length*100}%"></i></div><div class="mut">${v.step+1} de ${L.length}</div></div><button class="ghost" data-a="onbx">Ahora no</button></div>
+  <div class="wrap"><h1>${f.n}</h1>${f.h?`<p class="mut">${f.h}</p>`:''}${f.o?f.o.map(o=>`<button class="item ${val===o[0]?'on':''}" data-a="onbpick" data-v="${o[0]}"><div class="g"><b>${o[1]}</b>${o[2]?`<div class="mut">${o[2]}</div>`:''}</div></button>`).join(''):pfInput(f,d)}
+  ${f.k==='nac'&&v.minor?`<div class="card" style="margin-top:12px;border-color:#F5C451"><p style="margin:0">${MENOR}</p></div>`:''}${v.err?`<p style="color:var(--err)" role="alert">${esc(v.err)}</p>`:''}
+  ${f.o?'':`<button class="pri full" data-a="onbnext" style="margin-top:12px">${f.k==='nac'&&v.minor?'Entendido, seguir':'Siguiente'}</button>`}${f.opt?'<button class="full ghost" data-a="onbskip" style="margin-top:8px">Saltar</button>':''}</div>`},
+ perf(v){const d=v.draft,a=CAL.AJUSTE[d.obj],pcts={baj:[-10,-15,-20],gan:[5,8,10]}[d.obj],sg=n=>(n>0?'+':'−')+Math.abs(n)+' %';
+  return `<div class="top">${back()}<div class="g"><b>Mi perfil</b></div><button class="pri" data-a="pfsave">Guardar</button></div><div class="wrap">${v.err?`<p style="color:var(--err)" role="alert">${esc(v.err)}</p>`:''}
+  ${pfFields(d).map(f=>`<label class="mut" style="display:block;margin-bottom:10px">${f.n}${f.opt?' (opcional)':''}${f.o?`<select data-ch="pfc" data-k="${f.k}"><option value="">Elegir…</option>${f.o.map(o=>`<option value="${o[0]}" ${String(d[f.k])===o[0]?'selected':''}>${o[1]}${o[2]?' · '+o[2]:''}</option>`).join('')}</select>`:pfInput(f,d)}</label>${f.k==='obj'&&pcts?`<label class="mut" style="display:block;margin-bottom:10px">Ajuste sobre tu gasto<select data-ch="pfc" data-k="pct">${pcts.map(n=>`<option value="${n===a.def?'':n}" ${String(d.pct)===(n===a.def?'':String(n))?'selected':''}>${sg(n)}${n===a.def?' (recomendado)':''}</option>`).join('')}</select></label>`:''}`).join('')}
+  <p class="mut">Experiencia, equipamiento, lesiones, alimentación y presupuesto se guardan, pero todavía no cambian tus rutinas ni recetas.${signed()?' Tu perfil también se guarda en tu cuenta.':''}</p></div>`},
+ calc(){const p=perfil(),r=pfCalc(),pr=recalc(),g=goals(),head=`<div class="top">${back()}<div class="g"><b>Cómo calculamos tus calorías</b></div></div><div class="wrap">`;
+  if(r.menor)return head+`<div class="card"><p style="margin:0">${MENOR}</p></div></div>`;
+  if(r.falta)return head+`<div class="card"><p>${p&&!pfKg()?'Falta tu peso: regístralo en Progreso o en tu perfil.':'Faltan datos en tu perfil para hacer el cálculo.'}</p><button class="pri full" data-a="${p?'pfedit':'onb'}">Completar mi perfil</button></div></div>`;
+  const n2=x=>(Math.round(x*100)/100).toLocaleString('es-CL'),h=p.sexo==='m',O=PF.find(f=>f.k==='obj').o.find(o=>o[0]===p.obj)[1],N=PF.find(f=>f.k==='act').o.find(o=>o[0]===p.act)[1],pc=(r.pct>0?'+':r.pct<0?'−':'')+Math.abs(r.pct)+' %',
+   st=(t,b,f)=>`<div style="padding:10px 0;border-top:1px solid var(--b)"><b>${t}</b><div>${b}</div>${f?`<div class="mut" style="font-size:12px">${f}</div>`:''}</div>`,V='Fuente por verificar';
+  return head+`<div class="card"${pr?' style="border-color:var(--a2)"':''}>${pr?`<p class="mut" style="margin:0 0 8px">${esc(pr.why)} Estas serían tus metas:</p>`:''}<div class="row"><div class="stat"><b>${f0(r.kcal)}</b>kcal</div><div class="stat"><b>${r.p}</b>prot. g</div><div class="stat"><b>${r.f}</b>grasa g</div><div class="stat"><b>${r.c}</b>carbos g</div></div>
+  <p class="mut" style="margin:10px 0 0">${g.k?`Tus metas ahora: ${f0(g.k)} kcal · P ${f0(g.p)} · G ${f0(g.f)} · C ${f0(g.c)}`:'Todavía no tienes metas.'}</p>
+  ${r.conPiso?`<p style="color:#F5C451;margin:8px 0 0">⚠ Tu objetivo pedía ${f0(r.pedida)} kcal, menos que tu mínimo seguro. Usamos ${f0(r.minimo)} kcal.</p>`:''}${r.recorte?`<p style="color:#F5C451;margin:8px 0 0">⚠ Con estas calorías casi no queda espacio para carbohidratos, así que bajamos grasa o proteína dentro de su rango.${r.excede?' Aun así los macros suman más que las calorías: conviene revisarlo con nutricionista.':''}</p>`:''}
+  ${pr?'<div class="row" style="margin-top:12px"><button class="pri g" data-a="calcacc">Aceptar metas</button><button class="g" data-a="calcrej">Rechazar</button></div>':''}<p class="mut" style="margin:10px 0 0">${EST} Siempre te preguntamos antes de cambiar tus metas.</p></div>
+  <div class="card"><h3 style="margin-bottom:8px">Paso a paso</h3>
+  ${st('1. Metabolismo basal: '+f0(r.basal)+' kcal',r.formula==='katch'?`Masa magra: ${n2(r.kg)} kg × (1 − ${n2(p.grasa)} %) = ${n2(r.magra)} kg<br>370 + 21,6 × ${n2(r.magra)} = ${n2(r.basal)}`:`10 × ${n2(r.kg)} kg + 6,25 × ${n2(p.cm)} cm − 5 × ${r.edad} años ${h?'+ 5':'− 161'} = ${n2(r.basal)}`,r.formula==='katch'?'Katch-McArdle (Katch y McArdle; año y edición: fuente por verificar). Se usa porque ingresaste tu % de grasa.':'Mifflin-St Jeor: Mifflin MD et al., 1990, Am J Clin Nutr.')}
+  ${st('2. Gasto total: '+f0(r.gasto)+' kcal',`${n2(r.basal)} × ${n2(r.factor)} (actividad: ${N.toLowerCase()}) = ${n2(r.gasto)}<br>Tus entrenamientos ya están dentro de este nivel.`,'Factores de actividad: '+V.toLowerCase()+'.')}
+  ${st('3. Objetivo: '+O.toLowerCase()+' ('+(r.pct?pc:'sin cambio')+')',`${n2(r.gasto)} × ${n2(1+r.pct/100)} = ${n2(r.gasto*(1+r.pct/100))}`,V+'.')}
+  ${r.extra?st('4. Ajustes semanales que aceptaste',`${r.extra>0?'+':'−'}${Math.abs(r.extra)} kcal → ${f0(r.pedida)} kcal`):''}
+  ${st((r.extra?5:4)+'. Mínimo seguro: '+f0(r.minimo)+' kcal',`Lo mayor entre tu basal y ${f0(CAL.MINIMO[p.sexo])} kcal. ${r.conPiso?'Se aplicó.':'No hizo falta.'}`,V+'.')}
+  ${st((r.extra?6:5)+'. Macros',`Proteína: ${n2(r.gp)} g × ${n2(r.kg)} kg = ${r.p} g<br>Grasa: ${n2(r.gg)} g × ${n2(r.kg)} kg = ${r.f} g<br>Carbohidratos: (${f0(r.kcal)} − ${r.p} × 4 − ${r.f} × 9) ÷ 4 = ${r.c} g`,'Proteína: dentro de lo que recomiendan Morton RW et al., 2018, Br J Sports Med. Grasa: fuente por verificar.')}
+  </div><p class="mut">El peso es ${pfKg().n>1?`el promedio de tus ${pfKg().n} pesajes de los últimos 7 días`:'tu último pesaje'}. Si cambia más de 2 kg, te proponemos recalcular. Información general, no reemplaza a un médico o nutricionista.</p><button class="full" data-a="pfedit">Editar perfil</button></div>`}});
+/* guarda el perfil sin tocar las metas; un peso distinto queda como pesaje de hoy */
+function pfSave(d){const p={...(perfil()||{})};for(const k of PFX){const f=PF.find(x=>x.k===k),v=String(d[k]??'').trim();p[k]=v===''?'':f.t==='num'||k==='dias'?num(v):v}
+ p.pct=d.pct===''||d.pct==null?'':+d.pct;p.extra=p.extra||0;if(pfMinor(p)){p.obj='';p.grasa='';p.pct=''}
+ put('perfil',p);const kg=num(d.kg);if(kg&&String(d.kg).trim()!==d.kg0)put('w_'+hoy(),{d:hoy(),kg:Math.round(kg*100)/100})}
+Object.assign(A,{
+ onb(){open({v:'onb',step:-1,draft:pfDraft()})},
+ onbx(){LS.set('volt_onb',1);stack.pop();render();toast('Puedes completar tu perfil en Ajustes')},
+ onbprev(){const v=top_();v.step--;v.err='';render()},
+ onbnext(){const v=top_(),d=v.draft;v.err='';if(v.step<0){v.step=0;return render()}
+  const L=pfFields(d),f=L[v.step];v.err=pfErr(f,d);if(v.err)return render();
+  if(f.k==='nac'&&pfMinor(d)&&!v.minor){v.minor=true;return render()}
+  if(v.step<L.length-1){v.step++;return render()}
+  pfSave(d);LS.set('volt_onb',1);stack.pop();if(recalc())stack.push({v:'calc'});else toast('Perfil guardado');render()},
+ onbpick(d){const v=top_();v.draft[pfFields(v.draft)[v.step].k]=d.v;A.onbnext()},
+ onbskip(){const v=top_();v.draft[pfFields(v.draft)[v.step].k]='';A.onbnext()},
+ pfedit(){open({v:'perf',draft:pfDraft()})},
+ pfsave(){const v=top_(),d=v.draft;for(const f of pfFields(d)){const e=pfErr(f,d);if(e){v.err=f.n+': '+e.toLowerCase();render();$('#layer').scrollTop=0;return}}
+  pfSave(d);stack.pop();const s=recalc();if(s&&top_()?.v!=='calc')stack.push({v:'calc'});render();toast('Perfil guardado')},
+ pfcalc(){open({v:'calc'})},
+ calcacc(){const s=recalc();if(!s)return;const p=perfil(),r=s.r;put('set',{...settings(),gk:r.kcal,gp:r.p,gf:r.f,gc:r.c});put('perfil',{...p,calc:{sig:pfSig(p),kg:r.kg},rej:null});
+  put('adj',{...(get('adj')||{}),chg:monday(hoy())});stack.pop();render();toast('Metas actualizadas: '+f0(r.kcal)+' kcal')},
+ calcrej(){const s=recalc();if(!s)return;const p=perfil();put('perfil',{...p,rej:{sig:pfSig(p),kg:s.r.kg}});if(top_()?.v==='calc')stack.pop();render();toast('Tus metas quedan igual')}});
+function pfInp(el,k,v){if(k!=='pf')return false;const t=top_();t.draft[el.dataset.k]=v;if(el.dataset.k==='nac')t.minor=false;return true}
+function pfChange(el,k,v){if(k!=='pfc')return false;const d=top_().draft;d[el.dataset.k]=v;if(el.dataset.k==='obj'){d.pct='';render()}return true}
+
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el)A[el.dataset.a]?.(el.dataset);else if(ev.target.id==='dlg')closeDlg()});
-document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.value;if(!k)return;if(foodInput(el,k,v)||progInput(el,k,v)||recInput(el,k,v)||spInput(el,k,v)||acInput(el,k,v))return;
+document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.in,v=el.value;if(!k)return;if(foodInput(el,k,v)||progInput(el,k,v)||recInput(el,k,v)||spInput(el,k,v)||acInput(el,k,v)||pfInp(el,k,v))return;
  if(k==='q'){filt.q=v;return drawList()}
  if(k==='note')return setNote(el.dataset.x,{n:v});
  if(k==='k'||k==='r'){cur().exs[+el.dataset.i].sets[+el.dataset.j][k]=v.replace(',','.');return dirty()}
  const d=top_().draft;
  if(k==='sname')d.name=v;else if(k==='sdur')d.dur=Math.round(num(v)*60);else if(k==='cname'||k==='rname')d.name=v;else if(k==='it')d.items[+el.dataset.i][el.dataset.k]=v});
 document.addEventListener('focusin',ev=>{if(/^(k|r)$/.test(ev.target.dataset?.in))ev.target.select?.()});
-document.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.ch,v=el.value;if(!k)return;if(foodChange(el,k,v)||progChange(el,k,v)||recChange(el,k,v)||spChange(el,k,v))return;
+document.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.ch,v=el.value;if(!k)return;if(foodChange(el,k,v)||progChange(el,k,v)||recChange(el,k,v)||spChange(el,k,v)||pfChange(el,k,v))return;
  if(k==='eq'){filt.eq=v;return drawList()}
  if(k==='comp'||k==='iso'){put('set',{...settings(),[k]:Math.max(10,Math.round(num(v)))});return}
  if(k==='rest')return setNote(el.dataset.x,{rest:Math.round(num(v))});
  if(k==='import')return importFile(el.files[0]);
  const d=top_().draft;if(k==='cmus')d.p=[v];if(k==='ceq')d.eq=v;if(k==='cmech')d.mech=v;if(k==='rday')d.day=+v});
 async function importFile(f){if(!f)return;try{const j=JSON.parse(await f.text());
-  const KEY=/^(set|notes|act|fav|recent|adj|pend|sp_cfg|(s|r|c|f|m|sm|w|bm|sp_i|sp_l)_[\w.-]+)$/,
-   good=([k,v])=>KEY.test(k)&&v&&typeof v==='object'&&(k==='act'||k.startsWith('s_')?Array.isArray(v.exs):k.startsWith('r_')?Array.isArray(v.items):k.startsWith('c_')?Array.isArray(v.p)&&typeof v.name==='string':k.startsWith('f_')?!!v.m&&typeof v.m==='object':k.startsWith('sm_')?Array.isArray(v.items):k.startsWith('m_')?typeof v.name==='string'&&isFinite(v.k):k.startsWith('w_')?isFinite(v.kg)&&typeof v.d==='string':k.startsWith('bm_')?typeof v.d==='string':k.startsWith('sp_i_')?typeof v.name==='string':k.startsWith('sp_l_')?!!v.t&&typeof v.t==='object':k==='recent'?Array.isArray(v):k==='pend'?Array.isArray(v.c):true),
+  const KEY=/^(set|notes|act|fav|recent|adj|pend|perfil|sp_cfg|(s|r|c|f|m|sm|w|bm|sp_i|sp_l)_[\w.-]+)$/,
+   good=([k,v])=>KEY.test(k)&&v&&typeof v==='object'&&(k==='act'||k.startsWith('s_')?Array.isArray(v.exs):k.startsWith('r_')?Array.isArray(v.items):k.startsWith('c_')?Array.isArray(v.p)&&typeof v.name==='string':k.startsWith('f_')?!!v.m&&typeof v.m==='object':k.startsWith('sm_')?Array.isArray(v.items):k.startsWith('m_')?typeof v.name==='string'&&isFinite(v.k):k.startsWith('w_')?isFinite(v.kg)&&typeof v.d==='string':k.startsWith('bm_')?typeof v.d==='string':k.startsWith('sp_i_')?typeof v.name==='string':k.startsWith('sp_l_')?!!v.t&&typeof v.t==='object':k==='recent'?Array.isArray(v):k==='pend'?Array.isArray(v.c):k==='perfil'?typeof v.nac==='string':true),
    ok=j.app==='volt'&&Array.isArray(j.records)&&j.records.every(good);
   if(!ok)throw 0;
   confirmBox(`El respaldo reemplazará tus datos actuales (${j.records.filter(r=>r[0].startsWith('s_')).length} sesiones en el archivo).`,'Reemplazar',()=>{const keys=new Set(j.records.map(r=>r[0]));for(const [k,r] of [...rec])if(!r.d&&!keys.has(k))del(k);j.records.forEach(([k,v])=>put(k,v));render();toast('Respaldo importado')})}
@@ -1121,6 +1228,7 @@ async function init(){
  catch(e){toast('No se pudo cargar la base de alimentos. Revisa tu internet y vuelve a abrir.')}
  if(act()){stack=[{v:'session'}];wake()}
  const m=LS.get('volt_msg');if(m){LS.set('volt_msg',null);toast(m)}
+ if(!stack.length&&!own&&!LS.get('volt_onb')&&!/[#&](access_token|error_code)=/.test(location.hash)&&![...rec].some(([,r])=>!r.d))stack=[{v:'onb',step:-1,draft:pfDraft()}];
  render();initCloud()}
 
 /* ---------- PWA: service worker y aviso de versión nueva ---------- */

@@ -12,7 +12,7 @@ const errors=[];
 
 async function open(browser){
  const c=await browser.newContext({viewport:{width:375,height:760},locale:'es-CL',permissions:['notifications']});
- await c.addInitScript(()=>{/* Wake Lock y sonido observables */
+ await c.addInitScript(()=>{localStorage.setItem('volt_onb','1');/* sin registro inicial. Wake Lock y sonido observables */
   window.__locks=[];window.__beeps=0;
   Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{const l={released:false,release:async()=>{l.released=true}};__locks.push(l);return l}}});
   const s=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){__beeps++;return s.apply(this,a)}});

@@ -1,9 +1,9 @@
 /* Subir el número de VERSION en cada publicación: es lo que dispara el aviso de versión nueva. */
-const VERSION='volt-v4';
+const VERSION='volt-v5';
 /* Las imágenes van aparte para no volver a bajarlas con cada versión; subir solo si cambian img/ o th/. */
 const IMAGES='volt-img-v1';
 /* './' es index.html (algunos servidores redirigen /index.html a /, y una redirección no sirve para abrir sin internet) */
-const CORE=['./','manifest.webmanifest','ex.json','foods.json','recipes.json','sup.json','vendor/supabase.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
+const CORE=['./','manifest.webmanifest','ex.json','foods.json','recipes.json','sup.json','calorias.js','vendor/supabase.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
 /* Lector de códigos: misma dirección que ZX en index.html */
 const ZX='https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js';
 

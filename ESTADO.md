@@ -34,6 +34,18 @@
 - `sup.json` se editó a mano para quitar «recomposición»; `sup_src.py` todavía la tiene y la repondría si se regenera.
 - **Test:** `npm i --no-save --no-package-lock playwright-core @electric-sql/pglite && node tests/cuenta.test.js`. Auth y REST son imitaciones; falta probar con Supabase real.
 
+## Parte 5: perfil y calorías (2026-12-31)
+- **Fórmulas:** `calorias.js`, funciones puras (`CAL`). Basal Mifflin-St Jeor, o Katch-McArdle si hay % de grasa. Piso = lo mayor entre basal y 1.500/1.200 kcal.
+- **Clave nueva `perfil`** (se sincroniza y va en el respaldo): datos del registro + `extra` (suma de ajustes semanales aceptados), `calc` (último cálculo aceptado: firma y peso) y `rej` (último rechazado). `profiles` en Supabase sigue mínima.
+- **Nada se aplica solo:** `recalc()` propone si cambió el perfil o si el promedio de 7 días (2 pesajes o más) se alejó más de 2 kg del último cálculo; las metas cambian solo con «Aceptar metas». `suggest()` muestra primero esa propuesta y después la semanal.
+- **Revisión semanal:** sigue siendo de ±150 kcal, pero no baja del piso, no sugiere recortar si el objetivo no es bajar grasa y no aparece para menores de 18.
+- **Recomposición:** −5 % todos los días. **Grasa:** 0,8 g/kg. Si no hay espacio para carbohidratos, baja la grasa hasta 0,6 y luego la proteína hasta 1,6 g/kg.
+- **Menores de 18:** sin cálculo ni objetivo; las metas a mano siguen disponibles.
+- **Registro inicial:** solo si la app está vacía; `localStorage.volt_onb` recuerda «Ahora no».
+- Experiencia, equipamiento, lesiones, alimentación y presupuesto se guardan, pero todavía no cambian nada.
+- **Fuentes por verificar:** año de Katch-McArdle, factores de actividad, ajustes por objetivo, mínimos de calorías y de grasa.
+- **Tests:** `node --test tests/calorias.test.js` y `node tests/perfil.test.js` (este necesita playwright-core).
+
 ## Pendiente o conocido
 - El respaldo no incluye borrados: una rutina base (`d1`–`d5`) borrada en la versión vieja reaparece al importar.
 - Open Food Facts necesita internet. El lector funciona sin internet una vez guardado en el caché.
